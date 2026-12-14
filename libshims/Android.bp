@@ -20,3 +20,42 @@ cc_library_shared {
     compile_multilib: "64",
     system_ext_specific: true
 }
+
+cc_library_shared {
+    name: "libpm_shim",
+    srcs: [
+        "pm_shim.cpp",
+    ],
+    shared_libs: [
+        "libdl",
+    ],
+    compile_multilib: "64",
+    vendor: true,
+}
+
+cc_library_shared {
+    name: "libdpmd_shim",
+    srcs: [
+        "dpmd_shim.cpp",
+    ],
+    shared_libs: [
+        "libhidlbase",
+        "libutils",
+    ],
+    compile_multilib: "64",
+    system_ext_specific: true,
+}
+
+cc_library_shared {
+    name: "libtui_comm_shim",
+    srcs: [
+        "tui_comm_shim.cpp",
+    ],
+    shared_libs: [
+        "libhidlbase",
+        "libutils",
+        "libdl",
+    ],
+    compile_multilib: "64",
+    vendor: true,
+}

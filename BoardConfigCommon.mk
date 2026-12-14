@@ -47,7 +47,7 @@ TARGET_NO_BOOTLOADER := true
 
 # Kernel
 BOARD_KERNEL_BASE := 0x80000000
-BOARD_KERNEL_CMDLINE := androidboot.hardware=qcom user_debug=31 msm_rtb.filter=0x237 ehci-hcd.park=3 lpm_levels.sleep_disabled=1 cma=64M@0-0xffffffff coherent_pool=2M zram.backend=z3fold
+BOARD_KERNEL_CMDLINE := androidboot.hardware=qcom androidboot.serialconsole=0 ehci-hcd.park=3 cma=64M@0-0xffffffff coherent_pool=2M zram.backend=z3fold
 BOARD_KERNEL_CMDLINE += loop.max_part=8
 BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
 BOARD_KERNEL_IMAGE_NAME := Image.gz-dtb
@@ -213,5 +213,5 @@ WIFI_AVOID_IFACE_RESET_MAC_CHANGE := true
 # Inherit from the proprietary version
 -include vendor/sony/tone-common/BoardConfigVendor.mk
 
-# Temporary LOS21 early boot diagnostics
-BOARD_KERNEL_CMDLINE += androidboot.init_fatal_panic=true panic=5 loglevel=7
+# LOS22 boot parameters matching verified step139 boot image + safe idle/s2idle suspend
+BOARD_KERNEL_CMDLINE += androidboot.init_fatal_panic=true panic=5 loglevel=4 lpm_levels.sleep_disabled=1 mem_sleep_default=s2idle

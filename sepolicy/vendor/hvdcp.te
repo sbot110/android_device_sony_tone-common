@@ -1,4 +1,5 @@
-# Allow hvdcp to read sysfs
-allow hvdcp sysfs:{ file dir } { read open };
+# Allow hvdcp to read and write sysfs (e.g. dp_dm)
+allow hvdcp sysfs:dir { read open };
+allow hvdcp sysfs:file rw_file_perms;
 
 dontaudit hvdcp self:capability { dac_override };

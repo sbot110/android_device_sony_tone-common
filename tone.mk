@@ -328,6 +328,7 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     android.hardware.power-service-qti \
     android.hardware.power.stats@1.0-service.mock \
+    libthermalclient \
     vendor.qti.hardware.perf@1.0 \
     vendor.qti.hardware.perf@2.0 \
     vendor.qti.hardware.perf@1.0.vendor \
@@ -390,6 +391,7 @@ PRODUCT_PACKAGES += \
     android.frameworks.sensorservice@1.0.vendor \
     android.hardware.sensors@1.0-impl \
     android.hardware.sensors@1.0-service \
+    libpower.vendor \
     libsensorndkbridge
 
 PRODUCT_COPY_FILES += \
@@ -399,7 +401,10 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     libshim_binder \
     libcutils_shim \
-    libims-shim
+    libims-shim \
+    libpm_shim \
+    libdpmd_shim \
+    libtui_comm_shim
 
 # Telephony
 PRODUCT_PACKAGES += \
@@ -438,8 +443,10 @@ $(foreach target, $(shell cat $(LOCAL_PATH)/vndk.txt), $(eval PRODUCT_PACKAGES +
 
 # LOS22.2: legacy vndk_package module removed.
 
-# LOS22.2: libprotobuf-cpp-lite-v29 is installed
-# by hardware/lineage/compat for ARM32 and ARM64.
+# LOS22.2: libprotobuf-cpp-lite-v29 from hardware/lineage/compat (needed by libwvhidl.so)
+PRODUCT_PACKAGES += \
+    libprotobuf-cpp-lite-v29 \
+    libion.vendor
 
 # Vibrator
 PRODUCT_PACKAGES += \
@@ -477,12 +484,26 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     libhidlbase_shim
 
-# LOS22 dora: legacy Qualcomm RIL/network dependencies
-ifeq ($(TARGET_DEVICE),dora)
+# LOS22: Qualcomm RFS symlinks (adsp/mpss/slpi) tracked cleanly via install_symlink
 PRODUCT_PACKAGES += \
-    libsqlite.vendor \
-    libnetutils.vendor
-endif
+    rfs_msm_adsp_hlos_symlink \
+    rfs_msm_adsp_ramdumps_symlink \
+    rfs_msm_adsp_readonly_firmware_symlink \
+    rfs_msm_adsp_readonly_vendor_firmware_symlink \
+    rfs_msm_adsp_readwrite_symlink \
+    rfs_msm_adsp_shared_symlink \
+    rfs_msm_mpss_hlos_symlink \
+    rfs_msm_mpss_ramdumps_symlink \
+    rfs_msm_mpss_readonly_firmware_symlink \
+    rfs_msm_mpss_readonly_vendor_firmware_symlink \
+    rfs_msm_mpss_readwrite_symlink \
+    rfs_msm_mpss_shared_symlink \
+    rfs_msm_slpi_hlos_symlink \
+    rfs_msm_slpi_ramdumps_symlink \
+    rfs_msm_slpi_readonly_firmware_symlink \
+    rfs_msm_slpi_readonly_vendor_firmware_symlink \
+    rfs_msm_slpi_readwrite_symlink \
+    rfs_msm_slpi_shared_symlink
 
 # BEGIN DORA_LOS22_V11_LMKD_MINFREE
 # Android 15 / Sony 4.4: use vmpressure minfree thresholds without memsw statistic.

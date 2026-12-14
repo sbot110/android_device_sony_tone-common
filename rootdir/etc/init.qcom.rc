@@ -57,7 +57,7 @@ on init
 
     write /sys/module/qpnp_rtc/parameters/poweron_alarm 1
 
-    write /sys/devices/soc/74a4900.sdhci/mmc_host/mmc1/clkgate_delay 1
+    write /sys/devices/platform/soc/74a4900.sdhci/mmc_host/mmc1/clkgate_delay 1
     # Avoid long waits for rcu grace periods
     write /sys/kernel/rcu_expedited 1
 
@@ -85,8 +85,6 @@ on fs
     # Start HW service manager early
     start hwservicemanager
 
-    write /dev/ipa 1
-
 on late-fs
     # boot time fs tune
     write /sys/block/sda/queue/iostats 0
@@ -103,8 +101,6 @@ on post-fs
 
     # Wait qseecomd started
     wait_for_prop sys.listeners.registered true
-
-    write /dev/ipa 1
 
 on post-fs-data
     mkdir /data/vendor/misc 01771 system system
@@ -234,11 +230,11 @@ on post-fs-data
     chmod 0660 /data/vendor/radio/db_check_done
 
     # Fingerprint data folder
-    mkdir /data/fpc 0770 system system
+    mkdir /data/fpc 0770 system system encryption=Require
 
     # Sony security daemon
     mkdir /mnt/vendor/persist/pc/ 0770 radio system
-    mkdir /data/credmgr 0770 system oem_2996
+    mkdir /data/credmgr 0770 system oem_2996 encryption=Require
 
 on early-boot
     # Set RLIMIT_MEMLOCK to 64MB

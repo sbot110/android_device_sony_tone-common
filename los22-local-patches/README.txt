@@ -1,11 +1,18 @@
-LineageOS 22.2 Dora source preservation snapshot.
-Five Sony trees are published as full source trees on Lineageos-22.2.
-Tracked changes from other repo projects are binary-safe git diffs relative to
-commit SHAs in modified-projects.tsv, with exact AOSP repo revisions in
-manifest-pinned.xml when repo manifest succeeds. To restore an AOSP patch,
-checkout its recorded base SHA and run git apply --check <patch>, then git apply.
-Untracked source files are under untracked/<project-path>/<relative-path>.
-Review skipped-untracked.tsv for changes that were NOT published.
-This does NOT publish LineageOS platform upstream source copies; use repo sync
-with lineage-22.2 plus manifest-pinned.xml and these patches to reproduce it.
-The label v11 is a local validation label; source branch is Lineageos-22.2.
+LineageOS 22.2 (Android 15) for Sony Xperia X Performance (dora) - step144 reproduction snapshot.
+
+Repositories on https://github.com/sbot110:
+- android_device_sony_dora          -> device/sony/dora            (branch: Lineageos-22.2)
+- android_device_sony_tone-common   -> device/sony/tone-common     (branch: Lineageos-22.2)
+- android_vendor_sony               -> vendor/sony                 (branch: Lineageos-22.2)
+- android_hardware_sony_thermanager -> hardware/sony/thermanager   (branch: Lineageos-22.2)
+- android_kernel_sony_msm8996       -> kernel/sony/msm8996-4.19    (branch: kernel-4.19-701905467803253630)
+  (Note: device/sony/dora/BoardConfig.mk uses TARGET_FORCE_PREBUILT_KERNEL=true with
+   device/sony/dora/prebuilt/kernel419/Image.gz-dtb, which matches the tip of
+   branch kernel-4.19-701905467803253630 built with tone_dora_defconfig.)
+
+Additional setup to reproduce a full build on LineageOS 22.2:
+1. Place local_manifests/*.xml into .repo/local_manifests/ before repo sync.
+2. Apply all tracked git patches listed in modified-projects.tsv:
+   Check each project HEAD matches the recorded SHA in modified-projects.tsv,
+   then run `git apply --check <patch>` and `git apply <patch>`.
+3. Build with: source build/envsetup.sh && breakfast dora && mka bacon

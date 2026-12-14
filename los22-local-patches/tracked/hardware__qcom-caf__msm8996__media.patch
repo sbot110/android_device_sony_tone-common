@@ -1,0 +1,66 @@
+diff --git a/mm-video-v4l2/vidc/common/Android.bp b/mm-video-v4l2/vidc/common/Android.bp
+index 39f97159a..85096dd15 100644
+--- a/mm-video-v4l2/vidc/common/Android.bp
++++ b/mm-video-v4l2/vidc/common/Android.bp
+@@ -14,6 +14,7 @@ cc_library_static {
+         "-D_ANDROID_ICS_",
+     ] + select(soong_config_variable("qtidisplay", "target_kernel_version"), {
+         "4.9": ["-D_TARGET_KERNEL_VERSION_49_"],
++        "4.19": ["-D_TARGET_KERNEL_VERSION_49_"],
+         default: [],
+     }),
+ 
+diff --git a/mm-video-v4l2/vidc/vdec/Android.bp b/mm-video-v4l2/vidc/vdec/Android.bp
+index 902546ac6..cf3a24c18 100644
+--- a/mm-video-v4l2/vidc/vdec/Android.bp
++++ b/mm-video-v4l2/vidc/vdec/Android.bp
+@@ -46,6 +46,7 @@ cc_library_shared {
+         default: [],
+     }) + select(soong_config_variable("qtidisplay", "target_kernel_version"), {
+         "4.9": ["-D_TARGET_KERNEL_VERSION_49_"],
++        "4.19": ["-D_TARGET_KERNEL_VERSION_49_"],
+         default: [],
+     }),
+ 
+diff --git a/mm-video-v4l2/vidc/vdec/src/omx_vdec_v4l2.cpp b/mm-video-v4l2/vidc/vdec/src/omx_vdec_v4l2.cpp
+index bf849106a..0b6e78665 100644
+--- a/mm-video-v4l2/vidc/vdec/src/omx_vdec_v4l2.cpp
++++ b/mm-video-v4l2/vidc/vdec/src/omx_vdec_v4l2.cpp
+@@ -135,6 +135,11 @@ extern "C" {
+ #define MEM_HEAP_ID ION_SECURE_HEAP_ID
+ #define SECURE_ALIGN SZ_4K
+ #define SECURE_FLAGS_INPUT_BUFFER (ION_SECURE | ION_FLAG_CP_BITSTREAM)
++/* DORA419_STAGE40_VDEC_QCOM_CORRUPT_FLAG */
++#ifndef V4L2_QCOM_BUF_DATA_CORRUPT
++/* Vendor V4L2 buffer flag from working Sony 4.4 UAPI. */
++#define V4L2_QCOM_BUF_DATA_CORRUPT 0x00400000
++#endif
+ #define SECURE_FLAGS_OUTPUT_BUFFER (ION_SECURE | ION_FLAG_CP_PIXEL)
+ #else //SLAVE_SIDE_CP
+ #define MEM_HEAP_ID ION_CP_MM_HEAP_ID
+@@ -4113,7 +4118,12 @@ OMX_ERRORTYPE  omx_vdec::get_parameter(OMX_IN OMX_HANDLETYPE     hComp,
+                     case V4L2_MPEG_VIDEO_H264_LEVEL_UNKNOWN:
+                         return OMX_ErrorUnsupportedIndex;
+ #endif
+-                }
++                
++        /* DORA419_STAGE40_VDEC_H264_UNKNOWN_LEVEL */
++        default:
++            eRet = OMX_ErrorUnsupportedIndex;
++            break;
++}
+              } else {
+                  eRet = OMX_ErrorUnsupportedIndex;
+              }
+diff --git a/mm-video-v4l2/vidc/venc/Android.bp b/mm-video-v4l2/vidc/venc/Android.bp
+index 93cbe8922..a661e92c2 100644
+--- a/mm-video-v4l2/vidc/venc/Android.bp
++++ b/mm-video-v4l2/vidc/venc/Android.bp
+@@ -41,6 +41,7 @@ cc_library_shared {
+         default: [],
+     }) + select(soong_config_variable("qtidisplay", "target_kernel_version"), {
+         "4.9": ["-D_TARGET_KERNEL_VERSION_49_"],
++        "4.19": ["-D_TARGET_KERNEL_VERSION_49_"],
+         default: [],
+     }),
+ 

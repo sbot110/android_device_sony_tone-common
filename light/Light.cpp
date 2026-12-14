@@ -102,6 +102,11 @@ Light::Light(std::pair<std::ofstream, uint32_t>&& lcd_backlight,
 
 // Methods from ::android::hardware::light::V2_0::ILight follow.
 Return<Status> Light::setLight(Type type, const LightState& state) {
+    if (type == Type::BUTTONS) {
+        // Tone devices have no button backlight hardware; treat framework updates as a no-op.
+        return Status::SUCCESS;
+    }
+
     auto it = mLights.find(type);
 
     if (it == mLights.end()) {

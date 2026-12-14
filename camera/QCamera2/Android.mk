@@ -167,6 +167,15 @@ endif
 LOCAL_STATIC_LIBRARIES := android.hardware.camera.common@1.0-helper
 
 
+
+# BEGIN LOS22 DORA KERNEL419 ION
+# Use libion for the ION ABI v2 kernel.
+ifeq ($(strip $(TARGET_KERNEL_SOURCE)),kernel/sony/msm8996-4.19)
+LOCAL_C_INCLUDES += system/memory/libion/include
+LOCAL_SHARED_LIBRARIES += libion
+endif
+# END LOS22 DORA KERNEL419 ION
+
 LOCAL_MODULE_RELATIVE_PATH := hw
 LOCAL_MODULE := camera.$(TARGET_BOARD_PLATFORM)
 LOCAL_MODULE_PATH_32 := $(TARGET_OUT_VENDOR)/lib

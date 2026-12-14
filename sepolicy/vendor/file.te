@@ -15,6 +15,7 @@ type startupprober_file, file_type;
 type sysfs_fpc, sysfs_type, fs_type;
 type sysfs_msm_subsys, sysfs_type, fs_type;
 type sysfs_wifi, sysfs_type, fs_type;
+type sysfs_touch, sysfs_type, fs_type;
 type tad_socket, file_type;
 
 # Fingerprint
@@ -22,3 +23,5 @@ type sysfs_fingerprint, sysfs_type, fs_type;
 
 # persist
 type persist_wlan_file, file_type;
+type persist_battery_file, file_type;
+type persist_sensors_file, file_type;

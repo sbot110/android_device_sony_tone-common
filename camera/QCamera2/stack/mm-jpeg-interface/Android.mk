@@ -81,6 +81,15 @@ LOCAL_MODULE           := libmmjpeg_interface
 include $(SDCLANG_COMMON_DEFS)
 LOCAL_PRELINK_MODULE   := false
 LOCAL_SHARED_LIBRARIES := libdl libcutils liblog libqomx_core libmmcamera_interface libutils
+
+# BEGIN LOS22 DORA MMJPEG ION419
+# ION ABI v2 support for source-built kernel 4.19
+ifeq ($(strip $(TARGET_KERNEL_SOURCE)),kernel/sony/msm8996-4.19)
+LOCAL_C_INCLUDES += system/memory/libion/include
+LOCAL_SHARED_LIBRARIES += libion
+endif
+# END LOS22 DORA MMJPEG ION419
+
 ifeq ($(strip $(LIB2D_ROTATION)),true)
     LOCAL_SHARED_LIBRARIES += libmmlib2d_interface
 endif

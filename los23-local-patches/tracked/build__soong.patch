@@ -1,0 +1,25 @@
+diff --git a/fsgen/filesystem_creator.go b/fsgen/filesystem_creator.go
+index 1fd7d20..687ffec 100644
+--- a/fsgen/filesystem_creator.go
++++ b/fsgen/filesystem_creator.go
+@@ -1029,6 +1029,10 @@ func (f *filesystemCreator) createPartition(ctx android.LoadHookContext, partiti
+ 
+ 	baseProps := generateBaseProps(proptools.StringPtr(partition.moduleName), ctx.Config())
+ 
++	if partition.partitionType == "vendor" {
++		f.createVendorBuildProp(ctx)
++	}
++
+ 	fsProps, supported := generateFsProps(ctx, partitions, partition.partitionType)
+ 	if !supported {
+ 		partition.supported = false
+@@ -1059,9 +1063,6 @@ func (f *filesystemCreator) createPartition(ctx android.LoadHookContext, partiti
+ 		module = ctx.CreateModule(filesystem.FilesystemFactory, baseProps, fsProps)
+ 	}
+ 	module.HideFromMake()
+-	if partitionType == "vendor" {
+-		f.createVendorBuildProp(ctx)
+-	}
+ }
+ 
+ // Creates filegroups for the files specified in BOARD_(partition_)AVB_KEY_PATH

@@ -13,7 +13,8 @@ GNSS_CFLAGS := \
     -Wno-error=undefined-bool-conversion \
     -Wno-error=tautological-compare \
     -Wno-error=switch \
-    -Wno-error=date-time
+    -Wno-error=date-time \
+    -Wno-error=unused-but-set-variable
 
 # GPS-HIDL
 GNSS_HIDL_1_0_TARGET_LIST := msm8960

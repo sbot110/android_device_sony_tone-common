@@ -14,8 +14,7 @@ LOCAL_HEADER_LIBRARIES := libutils_headers
 
 #************* Kernel headers ************#
 ifeq ($(TARGET_COMPILE_WITH_MSM_KERNEL),true)
-LOCAL_C_INCLUDES += $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr/include
-LOCAL_ADDITIONAL_DEPENDENCIES += $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr
+LOCAL_HEADER_LIBRARIES += generated_kernel_headers
 endif
 
 LOCAL_SRC_FILES := fdleak.cpp memleak.cpp

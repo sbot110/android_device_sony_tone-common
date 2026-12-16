@@ -1,0 +1,41 @@
+diff --git a/gpu_tonemapper/EGLImageWrapper.h b/gpu_tonemapper/EGLImageWrapper.h
+index 296aa66..28723fb 100644
+--- a/gpu_tonemapper/EGLImageWrapper.h
++++ b/gpu_tonemapper/EGLImageWrapper.h
+@@ -48,7 +48,7 @@ class EGLImageWrapper {
+  #ifndef TARGET_ION_ABI_VERSION
+    int ion_fd = -1;
+  #else
+-   uint64_t buffInt = 0;
++   int buffInt = 0;
+  #endif
+ 
+  public:
+diff --git a/gralloc/Android.bp b/gralloc/Android.bp
+index 64c893c..467997b 100644
+--- a/gralloc/Android.bp
++++ b/gralloc/Android.bp
+@@ -28,6 +28,7 @@ target_board_platform_cc_library_shared {
+         "gr_device_impl.cpp",
+     ],
+     shared_libs: [
++        "libion",
+         "libqdMetaData",
+         "libsync",
+         "libgrallocutils",
+@@ -38,6 +39,7 @@ target_board_platform_cc_library_shared {
+     ],
+     header_libs: [
+         "display_headers",
++        "libion_headers",
+         "qti_kernel_headers",
+     ],
+ }
+@@ -63,6 +65,7 @@ cc_library_shared {
+     ],
+     header_libs: [
+         "display_headers",
++        "libion_headers",
+         "qti_kernel_headers",
+     ],
+ }

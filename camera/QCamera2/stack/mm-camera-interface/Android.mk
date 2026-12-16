@@ -56,7 +56,7 @@ LOCAL_CFLAGS += -include bionic/libc/kernel/common/linux/socket.h
 LOCAL_CFLAGS += -include bionic/libc/kernel/common/linux/un.h
 endif
 
-LOCAL_CFLAGS += -Wall -Wextra -Werror
+LOCAL_CFLAGS += -Wall -Wextra -Werror -Wno-error=unused-but-set-variable
 ifneq (,$(filter $(strip $(SOMC_KERNEL_VERSION)),4.9 4.14))
 LOCAL_CFLAGS += -DUSE_4_9_DEFS
 endif
@@ -71,6 +71,7 @@ LOCAL_SHARED_LIBRARIES := libdl libcutils liblog \
 
 LOCAL_HEADER_LIBRARIES := libhardware_headers
 LOCAL_HEADER_LIBRARIES += camera_common_headers
+LOCAL_HEADER_LIBRARIES += $(common_header_libraries)
 LOCAL_MODULE_TAGS := optional
 LOCAL_MODULE_PATH_32 := $(TARGET_OUT_VENDOR)/lib
 

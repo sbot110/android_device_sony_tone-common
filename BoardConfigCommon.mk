@@ -39,8 +39,6 @@ TARGET_2ND_CPU_ABI2 := armeabi
 TARGET_2ND_CPU_VARIANT := generic
 TARGET_2ND_CPU_VARIANT_RUNTIME := kryo
 
-TARGET_USES_64_BIT_BINDER := true
-
 # Bootloader
 TARGET_BOOTLOADER_BOARD_NAME := msm8996
 TARGET_NO_BOOTLOADER := true
@@ -194,7 +192,7 @@ TARGET_LD_SHIM_LIBS := \
   /system/lib64/lib-imsvideocodec.so|libtone_shim.so
 
 # VNDK
-PRODUCT_FULL_TREBLE_OVERRIDE := true
+# LOS23: PRODUCT_FULL_TREBLE_OVERRIDE is obsolete in Android 16 (PRODUCT_FULL_TREBLE is always true).
 BOARD_VNDK_VERSION := current
 
 # Wifi

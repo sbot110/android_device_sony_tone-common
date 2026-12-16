@@ -1,0 +1,103 @@
+diff --git a/hal/Android.mk b/hal/Android.mk
+index 362af77..10dd7d8 100644
+--- a/hal/Android.mk
++++ b/hal/Android.mk
+@@ -85,9 +85,7 @@ LOCAL_SRC_FILES := \
+ 
+ LOCAL_SRC_FILES += audio_extn/audio_extn.c \
+                    audio_extn/utils.c
+-LOCAL_C_INCLUDES += $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr/include
+-LOCAL_C_INCLUDES += $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr/techpack/audio/include
+-LOCAL_ADDITIONAL_DEPENDENCIES += $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr
++LOCAL_HEADER_LIBRARIES += generated_kernel_headers
+ 
+ ifeq ($(strip $(AUDIO_FEATURE_ENABLED_DLKM)),true)
+   LOCAL_HEADER_LIBRARIES += audio_kernel_headers
+@@ -372,8 +370,7 @@ ifeq ($(strip $(AUDIO_FEATURE_ENABLED_LISTEN)),true)
+ endif
+ 
+ ifeq ($(TARGET_COMPILE_WITH_MSM_KERNEL),true)
+-        LOCAL_C_INCLUDES += $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr/techpack/audio/include
+-        LOCAL_ADDITIONAL_DEPENDENCIES += $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr
++        LOCAL_HEADER_LIBRARIES += generated_kernel_headers
+ endif
+ 
+ ifeq ($(strip $(AUDIO_FEATURE_ENABLED_EXT_HDMI)),true)
+diff --git a/hal/audio_extn/spkr_protection.c b/hal/audio_extn/spkr_protection.c
+index 072e3f9..394ba49 100644
+--- a/hal/audio_extn/spkr_protection.c
++++ b/hal/audio_extn/spkr_protection.c
+@@ -1047,8 +1047,9 @@ static void spkr_calibrate_wait()
+     pthread_mutex_unlock(&handle.cal_wait_cond_mutex);
+ }
+ 
+-static void* spkr_calibration_thread()
++static void* spkr_calibration_thread(void *arg)
+ {
++    (void)arg;
+     unsigned long sec = 0;
+     int t0;
+     int t0_spk_1 = 0;
+@@ -1691,8 +1692,9 @@ static int get_spkr_prot_v_vali_param(int cal_fd __unused, int *status __unused,
+ }
+ #endif
+ 
+-static void* spkr_v_vali_thread()
++static void* spkr_v_vali_thread(void *arg)
+ {
++    (void)arg;
+     int ret = 0;
+     struct audio_device *adev = handle.adev_handle;
+     handle.v_vali_threadid = pthread_self();
+diff --git a/post_proc/Android.mk b/post_proc/Android.mk
+index 171c164..63a44d4 100644
+--- a/post_proc/Android.mk
++++ b/post_proc/Android.mk
+@@ -65,12 +65,10 @@ LOCAL_MODULE_RELATIVE_PATH := soundfx
+ LOCAL_MODULE:= libqcompostprocbundle
+ LOCAL_VENDOR_MODULE := true
+ 
+-LOCAL_ADDITIONAL_DEPENDENCIES += $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr
++LOCAL_HEADER_LIBRARIES += generated_kernel_headers
+ 
+ LOCAL_C_INCLUDES := \
+         external/tinyalsa/include \
+-        $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr/include \
+-	$(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr/techpack/audio/include \
+         $(call include-path-for, audio-effects)
+ 
+ ifeq ($(strip $(AUDIO_FEATURE_ENABLED_DLKM)),true)
+@@ -80,8 +78,7 @@ ifeq ($(strip $(AUDIO_FEATURE_ENABLED_DLKM)),true)
+ endif
+ 
+ ifeq ($(TARGET_COMPILE_WITH_MSM_KERNEL),true)
+-        LOCAL_C_INCLUDES += $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr/techpack/audio/include
+-        LOCAL_ADDITIONAL_DEPENDENCIES += $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr
++        LOCAL_HEADER_LIBRARIES += generated_kernel_headers
+ endif
+ 
+ include $(BUILD_SHARED_LIBRARY)
+@@ -123,12 +120,10 @@ LOCAL_MODULE_RELATIVE_PATH := soundfx
+ LOCAL_MODULE:= libvolumelistener
+ LOCAL_VENDOR_MODULE := true
+ 
+-LOCAL_ADDITIONAL_DEPENDENCIES += $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr
++LOCAL_HEADER_LIBRARIES += generated_kernel_headers
+ 
+ LOCAL_C_INCLUDES := \
+         $(call project-path-for,qcom-audio)/hal \
+-        $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr/include \
+-        $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr/techpack/audio/include \
+         external/tinyalsa/include \
+         $(call include-path-for, audio-effects) \
+         $(call include-path-for, audio-route) \
+@@ -142,8 +137,7 @@ ifeq ($(strip $(AUDIO_FEATURE_ENABLED_DLKM)),true)
+ endif
+ 
+ ifeq ($(TARGET_COMPILE_WITH_MSM_KERNEL),true)
+-        LOCAL_C_INCLUDES += $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr/techpack/audio/include
+-        LOCAL_ADDITIONAL_DEPENDENCIES += $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr
++        LOCAL_HEADER_LIBRARIES += generated_kernel_headers
+ endif
+ 
+ include $(BUILD_SHARED_LIBRARY)

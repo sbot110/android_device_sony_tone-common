@@ -1,0 +1,18 @@
+diff --git a/BoardConfigQcom.mk b/BoardConfigQcom.mk
+index bea6391..087deb2 100644
+--- a/BoardConfigQcom.mk
++++ b/BoardConfigQcom.mk
+@@ -446,9 +446,10 @@ else
+ endif
+ 
+ # Add wlan to PRODUCT_SOONG_NAMESPACES
+-PRODUCT_SOONG_NAMESPACES += \
+-    hardware/qcom-caf/wlan \
+-    hardware/qcom-caf/wlan/qcwcn
++PRODUCT_SOONG_NAMESPACES += hardware/qcom-caf/wlan
++ifneq ($(BOARD_WLAN_DEVICE),bcmdhd)
++    PRODUCT_SOONG_NAMESPACES += hardware/qcom-caf/wlan/qcwcn
++endif
+ 
+ # Verified Boot
+ BOARD_AVB_SYSTEM_ADD_HASHTREE_FOOTER_ARGS += --hash_algorithm sha256

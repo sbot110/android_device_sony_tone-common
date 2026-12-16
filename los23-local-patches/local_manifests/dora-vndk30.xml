@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+    <project
+        name="platform/prebuilts/vndk/v30"
+        path="prebuilts/vndk/v30"
+        remote="aosp"
+        revision="refs/tags/android-15.0.0_r32"
+        clone-depth="1" />
+</manifest>

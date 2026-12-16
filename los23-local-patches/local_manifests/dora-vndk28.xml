@@ -4,5 +4,6 @@
         name="platform/prebuilts/vndk/v28"
         path="prebuilts/vndk/v28"
         remote="aosp"
-        revision="refs/tags/android-13.0.0_r75" />
+        revision="refs/tags/android-13.0.0_r75"
+        clone-depth="1" />
 </manifest>

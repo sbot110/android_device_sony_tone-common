@@ -7,6 +7,7 @@ include $(CLEAR_VARS)
 
 LOCAL_HEADER_LIBRARIES := libutils_headers
 LOCAL_HEADER_LIBRARIES += media_plugin_headers
+LOCAL_HEADER_LIBRARIES += $(common_header_libraries)
 
 LOCAL_CFLAGS:= \
         -DAMSS_VERSION=$(AMSS_VERSION) \
@@ -94,12 +95,19 @@ else
         LOCAL_CFLAGS += -DCAMERA_ION_FALLBACK_HEAP_ID=ION_CAMERA_HEAP_ID
         LOCAL_CFLAGS += -DNUM_RECORDING_BUFFERS=5
 endif
-LOCAL_CFLAGS += -Wall -Wextra -Werror
+LOCAL_CFLAGS += -Wall -Wextra -Werror -Wno-error=unused-but-set-variable
 
 LOCAL_SHARED_LIBRARIES:= \
          libcutils libdl liblog libmmcamera_interface
 ifneq (,$(filter $(strip $(SOMC_KERNEL_VERSION)),4.9 4.14))
 LOCAL_SHARED_LIBRARIES += libion
+endif
+ifeq ($(strip $(TARGET_KERNEL_SOURCE)),kernel/sony/msm8996-4.19)
+LOCAL_C_INCLUDES += \
+        system/memory/libion/kernel-headers \
+        system/memory/libion/include
+LOCAL_SHARED_LIBRARIES += libion
+LOCAL_CFLAGS += -DION_IOMMU_HEAP_ID=ION_SYSTEM_HEAP_ID
 endif
 LOCAL_MODULE_TAGS := optional
 
@@ -116,6 +124,7 @@ include $(CLEAR_VARS)
 
 LOCAL_HEADER_LIBRARIES := libutils_headers
 LOCAL_HEADER_LIBRARIES += media_plugin_headers
+LOCAL_HEADER_LIBRARIES += $(common_header_libraries)
 
 LOCAL_CFLAGS:= \
         -DAMSS_VERSION=$(AMSS_VERSION) \
@@ -204,12 +213,19 @@ else
         LOCAL_CFLAGS += -DCAMERA_ION_FALLBACK_HEAP_ID=ION_CAMERA_HEAP_ID
         LOCAL_CFLAGS += -DNUM_RECORDING_BUFFERS=5
 endif
-LOCAL_CFLAGS += -Wall -Wextra -Werror
+LOCAL_CFLAGS += -Wall -Wextra -Werror -Wno-error=unused-but-set-variable
 
 LOCAL_SHARED_LIBRARIES:= \
          libcutils libdl liblog libmmcamera_interface
 ifneq (,$(filter $(strip $(SOMC_KERNEL_VERSION)),4.9 4.14))
 LOCAL_SHARED_LIBRARIES += libion
+endif
+ifeq ($(strip $(TARGET_KERNEL_SOURCE)),kernel/sony/msm8996-4.19)
+LOCAL_C_INCLUDES += \
+        system/memory/libion/kernel-headers \
+        system/memory/libion/include
+LOCAL_SHARED_LIBRARIES += libion
+LOCAL_CFLAGS += -DION_IOMMU_HEAP_ID=ION_SYSTEM_HEAP_ID
 endif
 LOCAL_MODULE_TAGS := optional
 

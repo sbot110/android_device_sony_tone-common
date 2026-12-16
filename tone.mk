@@ -450,8 +450,8 @@ PRODUCT_PACKAGES += \
 
 # Vibrator
 PRODUCT_PACKAGES += \
-    android.hardware.vibrator@1.0-impl \
-    android.hardware.vibrator@1.0-service
+    android.hardware.vibrator-service.legacy \
+    vibrator.default
 
 # WiFi
 PRODUCT_PACKAGES += \
@@ -483,6 +483,12 @@ PRODUCT_PACKAGES += \
 # DORA21: legacy Qualcomm HIDL ABI compatibility
 PRODUCT_PACKAGES += \
     libhidlbase_shim
+
+# RFS / Vendor mountpoints
+PRODUCT_PACKAGES += \
+    vendor_bt_firmware_mountpoint \
+    vendor_dsp_mountpoint \
+    vendor_firmware_mnt_mountpoint
 
 # LOS22: Qualcomm RFS symlinks (adsp/mpss/slpi) tracked cleanly via install_symlink
 PRODUCT_PACKAGES += \

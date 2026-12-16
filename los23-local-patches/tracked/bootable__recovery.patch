@@ -1,0 +1,719 @@
+diff --git a/Android.bp b/Android.bp
+index 60b2cc6..521e9d1 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -148,6 +148,7 @@ cc_library_static {
+ 
+     srcs: [
+         "recovery.cpp",
++        "file_manager.cpp",
+     ],
+ 
+     shared_libs: [
+diff --git a/file_manager.cpp b/file_manager.cpp
+new file mode 100644
+index 0000000..41ff8b8
+--- /dev/null
++++ b/file_manager.cpp
+@@ -0,0 +1,404 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#include "file_manager.h"
++
++#include <errno.h>
++#include <fcntl.h>
++#include <sys/stat.h>
++#include <unistd.h>
++
++#include <algorithm>
++#include <filesystem>
++#include <functional>
++#include <string>
++#include <system_error>
++#include <vector>
++
++#include <android-base/logging.h>
++#include <android-base/strings.h>
++#include <android-base/unique_fd.h>
++#include <fs_mgr/roots.h>
++#include <volume_manager/VolumeManager.h>
++
++#include "recovery_ui/device.h"
++#include "recovery_ui/ui.h"
++#include "recovery_utils/roots.h"
++
++namespace fs = std::filesystem;
++
++using android::volmgr::VolumeInfo;
++using android::volmgr::VolumeManager;
++
++namespace {
++
++struct RootLocation {
++  std::string label;
++  std::string path;
++  std::string mount_point;  // Non-empty for fstab-managed mounts (/cache, /data)
++  std::string vol_id;       // Non-empty for VolumeManager removable volumes
++};
++
++size_t ShowActionMenu(Device* device, RecoveryUI* ui, const std::vector<std::string>& headers,
++                      const std::vector<std::string>& items) {
++  return ui->ShowMenu(
++      headers, items, 0, false,
++      std::bind(&Device::HandleMenuKey, device, std::placeholders::_1, std::placeholders::_2));
++}
++
++bool ConfirmDangerousAction(Device* device, RecoveryUI* ui, const std::string& title,
++                            const std::string& detail) {
++  std::vector<std::string> headers{
++    title,
++    detail,
++    "THIS CAN NOT BE UNDONE!",
++  };
++  size_t chosen = ShowActionMenu(device, ui, headers, { "No", "Yes" });
++  return chosen == 1;
++}
++
++bool MountLocationIfNeeded(const RootLocation& loc, RecoveryUI* ui) {
++  if (!loc.vol_id.empty()) {
++    if (!VolumeManager::Instance()->volumeMount(loc.vol_id)) {
++      ui->Print("Failed to mount %s.\n", loc.label.c_str());
++      return false;
++    }
++    return true;
++  }
++  if (!loc.mount_point.empty()) {
++    if (ensure_path_mounted(loc.mount_point) != 0) {
++      ui->Print("Failed to mount %s.\n", loc.mount_point.c_str());
++      return false;
++    }
++  }
++  return true;
++}
++
++std::vector<RootLocation> BuildRootLocations(bool writable_only) {
++  std::vector<RootLocation> roots;
++  std::vector<VolumeInfo> volumes;
++  VolumeManager::Instance()->getVolumeInfo(volumes);
++  for (const auto& vi : volumes) {
++    if (vi.mMountable) {
++      roots.push_back({ "Storage: " + vi.mLabel, vi.mPath, "", vi.mId });
++    }
++  }
++
++  roots.push_back({ "/tmp (ramdisk logs)", "/tmp", "", "" });
++  if (volume_for_mount_point("/cache") != nullptr) {
++    roots.push_back({ "/cache (last_log / cache)", "/cache", "/cache", "" });
++  }
++  if (!writable_only) {
++    roots.push_back({ "/sys/fs/pstore (kernel logs)", "/sys/fs/pstore", "", "" });
++    if (volume_for_mount_point("/data") != nullptr) {
++      roots.push_back({ "/data (userdata)", "/data", "/data", "" });
++    }
++  }
++  return roots;
++}
++
++bool CopyFileContents(const std::string& src_path, const std::string& dst_path, RecoveryUI* ui) {
++  android::base::unique_fd src_fd(TEMP_FAILURE_RETRY(open(src_path.c_str(), O_RDONLY | O_CLOEXEC)));
++  if (src_fd < 0) {
++    PLOG(ERROR) << "Failed to open source file " << src_path;
++    ui->Print("Failed to open source file (%s).\n", strerror(errno));
++    return false;
++  }
++
++  android::base::unique_fd dst_fd(
++      TEMP_FAILURE_RETRY(open(dst_path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644)));
++  if (dst_fd < 0) {
++    PLOG(ERROR) << "Failed to open destination file " << dst_path;
++    ui->Print("Failed to create destination file (%s).\n", strerror(errno));
++    return false;
++  }
++
++  constexpr size_t kBufSize = 256 * 1024;
++  std::vector<char> buf(kBufSize);
++  uint64_t total = 0;
++  while (true) {
++    ssize_t n = TEMP_FAILURE_RETRY(read(src_fd.get(), buf.data(), buf.size()));
++    if (n < 0) {
++      PLOG(ERROR) << "Read error copying " << src_path;
++      ui->Print("Read error during copy (%s).\n", strerror(errno));
++      return false;
++    }
++    if (n == 0) break;
++
++    ssize_t off = 0;
++    while (off < n) {
++      ssize_t w = TEMP_FAILURE_RETRY(write(dst_fd.get(), buf.data() + off, n - off));
++      if (w <= 0) {
++        PLOG(ERROR) << "Write error copying to " << dst_path;
++        ui->Print("Write error during copy (%s).\n", strerror(errno));
++        return false;
++      }
++      off += w;
++    }
++    total += static_cast<uint64_t>(n);
++  }
++
++  if (fsync(dst_fd.get()) != 0) {
++    PLOG(WARNING) << "fsync failed on " << dst_path;
++  }
++  ui->Print("Copied %llu bytes to %s.\n", static_cast<unsigned long long>(total), dst_path.c_str());
++  return true;
++}
++
++std::string ChooseDestinationDirectory(Device* device, RecoveryUI* ui,
++                                       std::vector<std::string>& mounted_vols) {
++  auto roots = BuildRootLocations(/* writable_only= */ true);
++  while (true) {
++    std::vector<std::string> items{ "Cancel" };
++    for (const auto& loc : roots) {
++      items.push_back(loc.label);
++    }
++    size_t chosen = ShowActionMenu(device, ui, { "Copy to - Select destination root:" }, items);
++    if (chosen == 0 || chosen >= items.size()) {
++      return "";
++    }
++
++    const RootLocation& root = roots[chosen - 1];
++    if (!MountLocationIfNeeded(root, ui)) {
++      continue;
++    }
++    if (!root.vol_id.empty()) {
++      mounted_vols.push_back(root.vol_id);
++    }
++
++    std::string current = root.path;
++    while (true) {
++      std::vector<std::string> dirs;
++      std::error_code ec;
++      for (fs::directory_iterator it(current, fs::directory_options::skip_permission_denied, ec);
++           !ec && it != fs::directory_iterator(); it.increment(ec)) {
++        if (it->is_directory(ec) && !ec) {
++          dirs.push_back(it->path().filename().string() + "/");
++        }
++      }
++      std::sort(dirs.begin(), dirs.end());
++
++      std::vector<std::string> nav_items{ "../", "[Copy into this folder]" };
++      nav_items.insert(nav_items.end(), dirs.begin(), dirs.end());
++      size_t pick =
++          ShowActionMenu(device, ui, { "Destination folder:", current }, nav_items);
++      if (pick >= nav_items.size() || pick == 0) {
++        if (current == root.path || pick >= nav_items.size()) {
++          break;
++        }
++        current = fs::path(current).parent_path().string();
++        if (current.empty()) current = "/";
++        continue;
++      }
++      if (pick == 1) {
++        return current;
++      }
++      std::string next_dir = nav_items[pick];
++      next_dir.pop_back();  // strip trailing '/'
++      current = (fs::path(current) / next_dir).string();
++    }
++  }
++}
++
++bool IsSafeToDelete(const std::string& path) {
++  static const std::vector<std::string> kProtectedPrefixes{
++    "/system", "/vendor", "/proc", "/sys", "/dev", "/etc", "/bin", "/sbin",
++  };
++  for (const auto& prefix : kProtectedPrefixes) {
++    if (path == prefix || android::base::StartsWith(path, prefix + "/")) {
++      return false;
++    }
++  }
++  return true;
++}
++
++void HandleSelectedFile(const std::string& file_path, Device* device, RecoveryUI* ui,
++                        std::vector<std::string>& mounted_vols) {
++  std::error_code ec;
++  uintmax_t size = fs::file_size(file_path, ec);
++  std::string size_str = ec ? "unknown size" : (std::to_string(size) + " bytes");
++
++  while (true) {
++    std::vector<std::string> headers{
++      fs::path(file_path).filename().string(),
++      file_path + " (" + size_str + ")",
++    };
++    std::vector<std::string> actions{
++      "Back",
++      "View file (text/log)",
++      "Copy file to...",
++      "Delete file",
++    };
++    size_t chosen = ShowActionMenu(device, ui, headers, actions);
++    if (chosen == 0 || chosen >= actions.size()) {
++      return;
++    }
++    if (chosen == 1) {
++      ui->ShowFile(file_path);
++    } else if (chosen == 2) {
++      std::string dest_dir = ChooseDestinationDirectory(device, ui, mounted_vols);
++      if (!dest_dir.empty()) {
++        std::string dst = (fs::path(dest_dir) / fs::path(file_path).filename()).string();
++        if (dst == file_path) {
++          ui->Print("Source and destination are identical.\n");
++        } else {
++          CopyFileContents(file_path, dst, ui);
++        }
++      }
++    } else if (chosen == 3) {
++      if (!IsSafeToDelete(file_path)) {
++        ui->Print("Refusing to delete protected system path: %s\n", file_path.c_str());
++        continue;
++      }
++      if (ConfirmDangerousAction(device, ui, "Delete file?", file_path)) {
++        std::error_code rm_ec;
++        if (fs::remove(file_path, rm_ec) && !rm_ec) {
++          ui->Print("Deleted %s.\n", file_path.c_str());
++          return;
++        }
++        ui->Print("Failed to delete %s (%s).\n", file_path.c_str(), rm_ec.message().c_str());
++      }
++    }
++  }
++}
++
++void BrowseLocation(const RootLocation& root, Device* device, RecoveryUI* ui,
++                    std::vector<std::string>& mounted_vols) {
++  std::string current = root.path;
++  while (true) {
++    std::vector<std::string> dirs;
++    std::vector<std::string> files;
++    std::error_code ec;
++    for (fs::directory_iterator it(current, fs::directory_options::skip_permission_denied, ec);
++         !ec && it != fs::directory_iterator(); it.increment(ec)) {
++      std::string name = it->path().filename().string();
++      std::error_code type_ec;
++      if (it->is_directory(type_ec) && !type_ec) {
++        dirs.push_back(name + "/");
++      } else if (it->is_regular_file(type_ec) && !type_ec) {
++        files.push_back(name);
++      }
++    }
++    if (ec) {
++      ui->Print("Warning reading %s: %s\n", current.c_str(), ec.message().c_str());
++    }
++
++    std::sort(dirs.begin(), dirs.end());
++    std::sort(files.begin(), files.end());
++
++    std::vector<std::string> items{ "../" };
++    items.insert(items.end(), dirs.begin(), dirs.end());
++    items.insert(items.end(), files.begin(), files.end());
++
++    size_t chosen = ShowActionMenu(device, ui, { "File manager:", current }, items);
++    if (chosen >= items.size()) {
++      return;
++    }
++    if (chosen == 0) {
++      if (current == root.path) {
++        return;
++      }
++      current = fs::path(current).parent_path().string();
++      if (current.empty()) current = "/";
++      continue;
++    }
++
++    const std::string& selected = items[chosen];
++    if (selected.back() == '/') {
++      current = (fs::path(current) / selected.substr(0, selected.size() - 1)).string();
++    } else {
++      HandleSelectedFile((fs::path(current) / selected).string(), device, ui, mounted_vols);
++    }
++  }
++}
++
++}  // namespace
++
++void RunFileManager(Device* device, RecoveryUI* ui) {
++  std::vector<std::string> mounted_vols;
++  auto roots = BuildRootLocations(/* writable_only= */ false);
++
++  while (true) {
++    std::vector<std::string> items{ "Back" };
++    for (const auto& loc : roots) {
++      items.push_back(loc.label);
++    }
++    size_t chosen = ShowActionMenu(device, ui, { "File manager - Select location:" }, items);
++    if (chosen == 0 || chosen >= items.size()) {
++      break;
++    }
++
++    const RootLocation& root = roots[chosen - 1];
++    if (!MountLocationIfNeeded(root, ui)) {
++      continue;
++    }
++    if (!root.vol_id.empty()) {
++      mounted_vols.push_back(root.vol_id);
++    }
++    BrowseLocation(root, device, ui, mounted_vols);
++  }
++
++  std::sort(mounted_vols.begin(), mounted_vols.end());
++  mounted_vols.erase(std::unique(mounted_vols.begin(), mounted_vols.end()), mounted_vols.end());
++  for (const auto& vol_id : mounted_vols) {
++    VolumeManager::Instance()->volumeUnmount(vol_id);
++  }
++}
++
++void WipePartitionMenu(Device* device, RecoveryUI* ui) {
++  static const std::vector<std::string> kCandidateMountPoints{
++    "/data",
++    "/cache",
++    "/system",
++    "/metadata",
++  };
++
++  std::vector<std::string> available_mps;
++  std::vector<std::string> items{ "Back" };
++  for (const auto& mp : kCandidateMountPoints) {
++    Volume* v = volume_for_mount_point(mp);
++    if (v != nullptr && (v->fs_type == "ext4" || v->fs_type == "f2fs")) {
++      available_mps.push_back(mp);
++      items.push_back("Format " + mp + " (" + v->fs_type + ")");
++    }
++  }
++
++  if (available_mps.empty()) {
++    ui->Print("No formattable ext4/f2fs partitions found.\n");
++    return;
++  }
++
++  size_t chosen = ShowActionMenu(device, ui, { "Select partition to format:" }, items);
++  if (chosen == 0 || chosen >= items.size()) {
++    return;
++  }
++
++  const std::string& mp = available_mps[chosen - 1];
++  if (!ConfirmDangerousAction(device, ui, "Format " + mp + "?", "All data on " + mp + " will be lost!")) {
++    return;
++  }
++
++  ui->Print("\n-- Formatting %s...\n", mp.c_str());
++  if (ensure_path_unmounted(mp) != 0) {
++    ui->Print("Failed to unmount %s before formatting.\n", mp.c_str());
++    return;
++  }
++  if (format_volume(mp) != 0) {
++    ui->Print("Failed to format %s.\n", mp.c_str());
++    return;
++  }
++  ui->Print("Formatted %s successfully.\n", mp.c_str());
++}
+diff --git a/file_manager.h b/file_manager.h
+new file mode 100644
+index 0000000..202cdc8
+--- /dev/null
++++ b/file_manager.h
+@@ -0,0 +1,26 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#pragma once
++
++class Device;
++class RecoveryUI;
++
++// Runs a minimal file manager to browse logs/partitions, view, copy, or delete files.
++void RunFileManager(Device* device, RecoveryUI* ui);
++
++// Shows a menu of formattable ext4/f2fs partitions and formats the confirmed partition.
++void WipePartitionMenu(Device* device, RecoveryUI* ui);
+diff --git a/install/fuse_install.cpp b/install/fuse_install.cpp
+index 1e5c6e4..9f7b4a5 100644
+--- a/install/fuse_install.cpp
++++ b/install/fuse_install.cpp
+@@ -17,7 +17,11 @@
+ #include "install/fuse_install.h"
+ 
+ #include <dirent.h>
++#include <errno.h>
++#include <fcntl.h>
++#include <linux/fs.h>
+ #include <signal.h>
++#include <sys/ioctl.h>
+ #include <sys/mount.h>
+ #include <sys/stat.h>
+ #include <sys/types.h>
+@@ -33,11 +37,14 @@
+ 
+ #include <android-base/logging.h>
+ #include <android-base/strings.h>
++#include <android-base/unique_fd.h>
+ 
+ #include "bootloader_message/bootloader_message.h"
+ #include "fuse_provider.h"
+ #include "fuse_sideload.h"
+ #include "install/install.h"
++#include "recovery_ui/device.h"
++#include "recovery_ui/ui.h"
+ #include "recovery_utils/roots.h"
+ 
+ namespace fs = std::filesystem;
+@@ -49,6 +56,128 @@ using android::volmgr::VolumeManager;
+ // appear, before timing out.
+ static constexpr int SDCARD_INSTALL_TIMEOUT = 10;
+ 
++// Confirm and flash a raw partition image (.img) to /boot or /recovery.
++static InstallResult InstallImageFromPath(const std::string& path, Device* device, RecoveryUI* ui) {
++  static const std::vector<std::string> targets{ "/boot", "/recovery" };
++  std::vector<Volume*> volumes;
++  std::vector<std::string> menu_items{ "Cancel" };
++  for (const auto& mp : targets) {
++    Volume* v = volume_for_mount_point(mp);
++    if (v != nullptr && !v->blk_device.empty()) {
++      volumes.push_back(v);
++      menu_items.push_back(mp + " (" + fs::path(v->blk_device).filename().string() + ")");
++    }
++  }
++  if (volumes.empty()) {
++    ui->Print("No raw target partitions (/boot, /recovery) found in fstab.\n");
++    return INSTALL_ERROR;
++  }
++
++  std::vector<std::string> headers{
++    "Select target partition for image:",
++    fs::path(path).filename().string(),
++  };
++  size_t chosen = ui->ShowMenu(
++      headers, menu_items, 0, false,
++      std::bind(&Device::HandleMenuKey, device, std::placeholders::_1, std::placeholders::_2));
++  if (chosen == 0 || chosen >= menu_items.size()) {
++    return INSTALL_NONE;
++  }
++
++  Volume* target = volumes[chosen - 1];
++  std::vector<std::string> confirm_headers{
++    "Flash image to " + target->mount_point + "?",
++    fs::path(path).filename().string(),
++    "THIS CAN NOT BE UNDONE!",
++  };
++  size_t confirm = ui->ShowMenu(
++      confirm_headers, { "No", "Yes - flash image" }, 0, false,
++      std::bind(&Device::HandleMenuKey, device, std::placeholders::_1, std::placeholders::_2));
++  if (confirm != 1) {
++    return INSTALL_NONE;
++  }
++
++  struct stat st {};
++  if (stat(path.c_str(), &st) != 0 || st.st_size <= 0) {
++    PLOG(ERROR) << "Failed to stat image " << path;
++    ui->Print("Failed to read image size.\n");
++    return INSTALL_ERROR;
++  }
++  uint64_t image_size = static_cast<uint64_t>(st.st_size);
++
++  android::base::unique_fd src_fd(TEMP_FAILURE_RETRY(open(path.c_str(), O_RDONLY | O_CLOEXEC)));
++  if (src_fd < 0) {
++    PLOG(ERROR) << "Failed to open image " << path;
++    ui->Print("Failed to open image file.\n");
++    return INSTALL_ERROR;
++  }
++
++  android::base::unique_fd dst_fd(
++      TEMP_FAILURE_RETRY(open(target->blk_device.c_str(), O_WRONLY | O_CLOEXEC)));
++  if (dst_fd < 0) {
++    PLOG(ERROR) << "Failed to open block device " << target->blk_device;
++    ui->Print("Failed to open target partition %s.\n", target->mount_point.c_str());
++    return INSTALL_ERROR;
++  }
++
++  uint64_t blk_size = 0;
++  if (ioctl(dst_fd.get(), BLKGETSIZE64, &blk_size) != 0 || blk_size == 0) {
++    PLOG(ERROR) << "Failed to query block device size for " << target->blk_device;
++    ui->Print("Failed to verify target partition size.\n");
++    return INSTALL_ERROR;
++  }
++  if (image_size > blk_size) {
++    ui->Print("Image size (%llu bytes) exceeds %s size (%llu bytes).\n",
++              static_cast<unsigned long long>(image_size), target->mount_point.c_str(),
++              static_cast<unsigned long long>(blk_size));
++    return INSTALL_ERROR;
++  }
++
++  ui->Print("Flashing %s to %s...\n", fs::path(path).filename().string().c_str(),
++            target->mount_point.c_str());
++  ui->SetProgressType(RecoveryUI::DETERMINATE);
++  ui->ShowProgress(1.0f, 0);
++
++  constexpr size_t kChunkSize = 1024 * 1024;
++  std::vector<char> buf(kChunkSize);
++  uint64_t written_total = 0;
++  while (written_total < image_size) {
++    ssize_t n = TEMP_FAILURE_RETRY(read(src_fd.get(), buf.data(), buf.size()));
++    if (n < 0) {
++      PLOG(ERROR) << "Read failed from " << path;
++      ui->Print("Error reading image file.\n");
++      ui->SetProgressType(RecoveryUI::EMPTY);
++      return INSTALL_ERROR;
++    }
++    if (n == 0) break;
++
++    ssize_t off = 0;
++    while (off < n) {
++      ssize_t w = TEMP_FAILURE_RETRY(write(dst_fd.get(), buf.data() + off, n - off));
++      if (w <= 0) {
++        PLOG(ERROR) << "Write failed to " << target->blk_device;
++        ui->Print("Error writing image to %s.\n", target->mount_point.c_str());
++        ui->SetProgressType(RecoveryUI::EMPTY);
++        return INSTALL_ERROR;
++      }
++      off += w;
++    }
++    written_total += static_cast<uint64_t>(n);
++    ui->SetProgress(static_cast<float>(written_total) / static_cast<float>(image_size));
++  }
++
++  ui->SetProgressType(RecoveryUI::EMPTY);
++  if (written_total != image_size || fsync(dst_fd.get()) != 0) {
++    PLOG(ERROR) << "Sync/size mismatch writing " << target->blk_device;
++    ui->Print("Failed to sync image to %s.\n", target->mount_point.c_str());
++    return INSTALL_ERROR;
++  }
++
++  ui->Print("Flashed %llu bytes to %s successfully.\n",
++            static_cast<unsigned long long>(written_total), target->mount_point.c_str());
++  return INSTALL_SUCCESS;
++}
++
+ // Set the BCB to reboot back into recovery (it won't resume the install from
+ // sdcard though).
+ static void SetSdcardUpdateBootloaderMessage() {
+@@ -79,7 +208,8 @@ std::string BrowseDirectory(const std::string& path, Device* device, RecoveryUI*
+       dirs.push_back(name + "/");
+     } else if (entry.is_regular_file()) {
+       if (android::base::EndsWithIgnoreCase(name, ".zip") ||
+-          android::base::EndsWithIgnoreCase(name, ".map")) {
++          android::base::EndsWithIgnoreCase(name, ".map") ||
++          android::base::EndsWithIgnoreCase(name, ".img")) {
+         entries.push_back(name);
+       }
+     }
+@@ -218,6 +348,13 @@ InstallResult ApplyFromStorage(Device* device, VolumeInfo& vi) {
+     return INSTALL_NONE;
+   }
+ 
++  if (android::base::EndsWithIgnoreCase(path, ".img")) {
++    ui->Print("\n-- Flash image %s ...\n", path.c_str());
++    auto result = InstallImageFromPath(path, device, ui);
++    VolumeManager::Instance()->volumeUnmount(vi.mId);
++    return result;
++  }
++
+   // Hint the install function to read from a block map file.
+   if (android::base::EndsWithIgnoreCase(path, ".map")) {
+     path = "@" + path;
+diff --git a/recovery.cpp b/recovery.cpp
+index 44c7261..ed17ddc 100644
+--- a/recovery.cpp
++++ b/recovery.cpp
+@@ -45,6 +45,7 @@
+ #include <ziparchive/zip_archive.h>
+ 
+ #include "bootloader_message/bootloader_message.h"
++#include "file_manager.h"
+ #include "install/adb_install.h"
+ #include "install/fuse_install.h"
+ #include "install/virtiofs_install.h"
+@@ -602,6 +603,12 @@ change_menu:
+         break;
+       }
+ 
++      case Device::WIPE_PARTITION:
++        save_current_log = true;
++        WipePartitionMenu(device, ui);
++        if (!ui->IsTextVisible()) return Device::NO_ACTION;
++        break;
++
+       case Device::APPLY_UPDATE:
+       case Device::APPLY_ADB_SIDELOAD:
+       case Device::ENTER_RESCUE: {
+@@ -648,6 +655,10 @@ change_menu:
+         choose_recovery_file(device);
+         break;
+ 
++      case Device::FILE_MANAGER:
++        RunFileManager(device, ui);
++        break;
++
+       case Device::ENABLE_ADB:
+         android::base::SetProperty("ro.adb.secure.recovery", "0");
+         android::base::SetProperty("ctl.restart", "adbd");
+diff --git a/recovery_main.cpp b/recovery_main.cpp
+index 3fdef4e..8b5a3e4 100644
+--- a/recovery_main.cpp
++++ b/recovery_main.cpp
+@@ -528,6 +528,7 @@ int main(int argc, char** argv) {
+   if (get_build_type() != "user" && !fastboot) {
+     copy_userdata_files();
+     android::base::SetProperty("service.adb.root", "1");
++    android::base::SetProperty("ro.adb.secure.recovery", "0");
+   }
+ 
+   device->InitDevice();
+diff --git a/recovery_ui/device.cpp b/recovery_ui/device.cpp
+index db357d7..dff469e 100644
+--- a/recovery_ui/device.cpp
++++ b/recovery_ui/device.cpp
+@@ -44,6 +44,7 @@ static std::vector<menu_action_t> g_advanced_actions{
+   { "Reboot to recovery", Device::REBOOT_RECOVERY },
+   { "Mount/unmount system", Device::MOUNT_SYSTEM },
+   { "View recovery logs", Device::VIEW_RECOVERY_LOGS },
++  { "File manager", Device::FILE_MANAGER },
+   { "Enable ADB", Device::ENABLE_ADB },
+   { "Run graphics test", Device::RUN_GRAPHICS_TEST },
+   { "Run locale test", Device::RUN_LOCALE_TEST },
+@@ -56,6 +57,7 @@ static std::vector<menu_action_t> g_wipe_actions{
+   { "Format data/factory reset", Device::WIPE_DATA },
+   { "Format cache partition", Device::WIPE_CACHE },
+   { "Format system partition", Device::WIPE_SYSTEM },
++  { "Format specific partition...", Device::WIPE_PARTITION },
+ };
+ 
+ static std::vector<menu_action_t>* current_menu_ = &g_main_actions;
+diff --git a/recovery_ui/include/recovery_ui/device.h b/recovery_ui/include/recovery_ui/device.h
+index d33bda2..58e0c05 100644
+--- a/recovery_ui/include/recovery_ui/device.h
++++ b/recovery_ui/include/recovery_ui/device.h
+@@ -73,6 +73,8 @@ class Device {
+     SHUTDOWN_FROM_FASTBOOT = 21,
+     WIPE_SYSTEM = 100,
+     ENABLE_ADB = 101,
++    WIPE_PARTITION = 102,
++    FILE_MANAGER = 103,
+     MENU_BASE = 200,
+     MENU_WIPE = 202,
+     MENU_ADVANCED = 203,

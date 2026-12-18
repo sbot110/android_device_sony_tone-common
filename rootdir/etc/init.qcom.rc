@@ -62,6 +62,8 @@ on init
     write /sys/kernel/rcu_expedited 1
 
 on fs
+    # Tone lacks a metadata partition; mount tmpfs so aconfigd, apexd, and vold work.
+    mount tmpfs tmpfs /metadata nodev noexec nosuid mode=0755,uid=0,gid=1000
     mount_all /vendor/etc/fstab.qcom
     swapon_all /vendor/etc/fstab.qcom
 

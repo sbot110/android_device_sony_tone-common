@@ -436,6 +436,9 @@ PRODUCT_PACKAGES += \
     android.hardware.usb@1.0 \
     android.hardware.usb@1.0-service
 
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/recovery/init.recovery.qcom.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.qcom.rc
+
 # VNDK
 PRODUCT_EXTRA_VNDK_VERSIONS := 28 29 30
 

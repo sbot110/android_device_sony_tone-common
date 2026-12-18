@@ -717,3 +717,85 @@ index d33bda2..58e0c05 100644
      MENU_BASE = 200,
      MENU_WIPE = 202,
      MENU_ADVANCED = 203,
+diff --git a/recovery_ui/include/recovery_ui/ui.h b/recovery_ui/include/recovery_ui/ui.h
+index 1ed0a4e..6ed711f 100644
+--- a/recovery_ui/include/recovery_ui/ui.h
++++ b/recovery_ui/include/recovery_ui/ui.h
+@@ -395,6 +395,8 @@ class RecoveryUI {
+   bool touch_finger_down_;
+   bool touch_saw_x_;
+   bool touch_saw_y_;
++  bool touch_saw_mt_data_;
++  bool touch_saw_mt_report_;
+   bool touch_reported_;
+   Point touch_pos_;
+   Point touch_start_;
+diff --git a/recovery_ui/ui.cpp b/recovery_ui/ui.cpp
+index ead4c51..6d67c39 100644
+--- a/recovery_ui/ui.cpp
++++ b/recovery_ui/ui.cpp
+@@ -90,6 +90,8 @@ RecoveryUI::RecoveryUI()
+       touch_finger_down_(false),
+       touch_saw_x_(false),
+       touch_saw_y_(false),
++      touch_saw_mt_data_(false),
++      touch_saw_mt_report_(false),
+       touch_reported_(false),
+       is_bootreason_recovery_ui_(false),
+       screensaver_state_(ScreensaverState::DISABLED) {
+@@ -374,18 +376,29 @@ int RecoveryUI::OnInputEvent(int fd, uint32_t epevents) {
+   // Touch input events will only be available if touch_screen_allowed_ is set.
+ 
+   if (ev.type == EV_SYN) {
+-    if (touch_screen_allowed_ && ev.code == SYN_REPORT) {
+-      // There might be multiple SYN_REPORT events. Only report press/release once.
+-      if (!touch_reported_ && touch_finger_down_) {
+-        if (touch_saw_x_ && touch_saw_y_) {
+-          OnTouchPress();
+-          touch_reported_ = true;
++    if (touch_screen_allowed_) {
++      if (ev.code == SYN_MT_REPORT) {
++        touch_saw_mt_report_ = true;
++      } else if (ev.code == SYN_REPORT) {
++        // MT Protocol A without BTN_TOUCH signals finger release with an empty SYN_MT_REPORT frame.
++        if (touch_saw_mt_report_ && !touch_saw_mt_data_) {
++          touch_finger_down_ = false;
++        }
++        touch_saw_mt_data_ = false;
++        touch_saw_mt_report_ = false;
++
++        // There might be multiple SYN_REPORT events. Only report press/release once.
++        if (!touch_reported_ && touch_finger_down_) {
++          if (touch_saw_x_ && touch_saw_y_) {
++            OnTouchPress();
++            touch_reported_ = true;
++            touch_saw_x_ = touch_saw_y_ = false;
++          }
++        } else if (touch_reported_ && !touch_finger_down_) {
++          OnTouchRelease();
++          touch_reported_ = false;
+           touch_saw_x_ = touch_saw_y_ = false;
+         }
+-      } else if (touch_reported_ && !touch_finger_down_) {
+-        OnTouchRelease();
+-        touch_reported_ = false;
+-        touch_saw_x_ = touch_saw_y_ = false;
+       }
+     }
+     return 0;
+@@ -424,6 +437,7 @@ int RecoveryUI::OnInputEvent(int fd, uint32_t epevents) {
+       case ABS_MT_POSITION_X:
+         touch_finger_down_ = true;
+         touch_saw_x_ = true;
++        touch_saw_mt_data_ = true;
+         touch_pos_.x(ev.value * gr_fb_width_real() / (touch_max_.x() - touch_min_.x()));
+         if (touch_reported_ && touch_saw_y_) {
+           OnTouchTrack();
+@@ -434,6 +448,7 @@ int RecoveryUI::OnInputEvent(int fd, uint32_t epevents) {
+       case ABS_MT_POSITION_Y:
+         touch_finger_down_ = true;
+         touch_saw_y_ = true;
++        touch_saw_mt_data_ = true;
+         touch_pos_.y(ev.value * gr_fb_height_real() / (touch_max_.y() - touch_min_.y()));
+         if (touch_reported_ && touch_saw_x_) {
+           OnTouchTrack();

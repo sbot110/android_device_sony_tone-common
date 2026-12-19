@@ -513,10 +513,3 @@ PRODUCT_PACKAGES += \
     rfs_msm_slpi_readonly_vendor_firmware_symlink \
     rfs_msm_slpi_readwrite_symlink \
     rfs_msm_slpi_shared_symlink
-
-# BEGIN DORA_LOS22_V11_LMKD_MINFREE
-# Android 15 / Sony 4.4: use vmpressure minfree thresholds without memsw statistic.
-# Experiment only: retain v10 ZIP for rollback and validate app retention.
-PRODUCT_SYSTEM_PROPERTIES += \
-    ro.lmk.use_minfree_levels=true
-# END DORA_LOS22_V11_LMKD_MINFREE

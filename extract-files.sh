@@ -75,6 +75,22 @@ function blob_fixup() {
         done
         ;;
 
+    # Add DT_NEEDED shims because AT_SECURE strips LD_PRELOAD under SELinux enforcing
+    vendor/lib/vendor.qti.hardware.tui_comm@1.0_vendor.so|vendor/lib64/vendor.qti.hardware.tui_comm@1.0_vendor.so)
+        for TUI_SHIM in $(grep -L "libhidlbase_shim.so" "${2}"); do
+            patchelf --add-needed "libhidlbase_shim.so" "$TUI_SHIM"
+        done
+        ;;
+
+    vendor/bin/hw/vendor.qti.hardware.tui_comm@1.0-service-qti)
+        for TUI_SHIM in $(grep -L "libhidlbase_shim.so" "${2}"); do
+            patchelf --add-needed "libhidlbase_shim.so" "$TUI_SHIM"
+        done
+        for TUI_SHIM in $(grep -L "libtui_comm_shim.so" "${2}"); do
+            patchelf --add-needed "libtui_comm_shim.so" "$TUI_SHIM"
+        done
+        ;;
+
     # Move telephony packages to /system_ext
     system_ext/etc/permissions/com.qti.dpmframework.xml|system_ext/etc/permissions/dpmapi.xml)
         sed -i "s/\/system\/product\/framework\//\/system\/system_ext\/framework\//g" "${2}"

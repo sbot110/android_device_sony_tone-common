@@ -41,6 +41,12 @@ namespace implementation {
 using RequestStatus =
         android::hardware::biometrics::fingerprint::V2_1::RequestStatus;
 
+static inline void checkCallback(const Return<void>& ret, const char* name) {
+    if (!ret.isOk()) {
+        ALOGE("%s: HIDL callback failed: %s", name, ret.description().c_str());
+    }
+}
+
 BiometricsFingerprint *BiometricsFingerprint::sInstance = nullptr;
 
 BiometricsFingerprint::BiometricsFingerprint() : mClientCallback(nullptr), mDevice(nullptr) {
@@ -168,14 +174,14 @@ Return<RequestStatus> BiometricsFingerprint::enumerate()  {
     if (!print_indexs.print_count)
         // When there are no fingers, the service still needs to know that (potentially async)
         // enumeration has finished. By convention, send fid=0 and remaining=0 to signal this:
-        mClientCallback->onEnumerate(devId, 0, mDevice->gid, 0);
+        checkCallback(mClientCallback->onEnumerate(devId, 0, mDevice->gid, 0), __func__);
     else
         for (size_t i = 0; i < print_indexs.print_count; i++) {
             ALOGD("%s : found print : %lu at index %zu", __func__, (unsigned long) print_indexs.prints[i], i);
 
             uint32_t  remaining_templates = (uint32_t)(print_indexs.print_count - i - 1);
 
-            mClientCallback->onEnumerate(devId, print_indexs.prints[i], mDevice->gid, remaining_templates);
+            checkCallback(mClientCallback->onEnumerate(devId, print_indexs.prints[i], mDevice->gid, remaining_templates), __func__);
         }
 
     return ErrorFilter(0);
@@ -194,14 +200,14 @@ Return<RequestStatus> BiometricsFingerprint::remove(uint32_t gid, uint32_t fid) 
 
     if (fpc_del_print_id(sdev->fpc, fid) == 0){
 
-        mClientCallback->onRemoved(devId, fid, gid,0);
+        checkCallback(mClientCallback->onRemoved(devId, fid, gid, 0), __func__);
 
         uint32_t db_length = fpc_get_user_db_length(sdev->fpc);
         ALOGD("%s : User Database Length Is : %lu", __func__,(unsigned long) db_length);
         fpc_store_user_db(sdev->fpc, db_length, sdev->db_path);
         return ErrorFilter(0);
     } else {
-        mClientCallback->onError(devId, FingerprintError::ERROR_UNABLE_TO_REMOVE, -1);
+        checkCallback(mClientCallback->onError(devId, FingerprintError::ERROR_UNABLE_TO_REMOVE, -1), __func__);
         return ErrorFilter(-1);
     }
 }
@@ -440,7 +446,7 @@ void * BiometricsFingerprint::worker_thread(void *args){
 
         if (fpc_set_power(&sdev->fpc->event, FPC_PWRON) < 0) {
             ALOGE("Error starting device");
-            thisPtr->mClientCallback->onError(devId, FingerprintError::ERROR_UNABLE_TO_PROCESS, 0);
+            checkCallback(thisPtr->mClientCallback->onError(devId, FingerprintError::ERROR_UNABLE_TO_PROCESS, 0), __func__);
             return;
         }
 
@@ -456,14 +462,14 @@ void * BiometricsFingerprint::worker_thread(void *args){
             ALOGD("%s : Got Input status=%d", __func__, status);
 
             if (isCanceled(sdev)) {
-                thisPtr->mClientCallback->onError(devId, FingerprintError::ERROR_CANCELED, 0);
+                checkCallback(thisPtr->mClientCallback->onError(devId, FingerprintError::ERROR_CANCELED, 0), __func__);
                 break;
             }
 
             FingerprintAcquiredInfo hidlStatus = (FingerprintAcquiredInfo)status;
 
             if (hidlStatus <= FingerprintAcquiredInfo::ACQUIRED_TOO_FAST)
-                thisPtr->mClientCallback->onAcquired(devId, hidlStatus, 0);
+                checkCallback(thisPtr->mClientCallback->onAcquired(devId, hidlStatus, 0), __func__);
 
             //image captured
             if (status == FINGERPRINT_ACQUIRED_GOOD) {
@@ -474,7 +480,7 @@ void * BiometricsFingerprint::worker_thread(void *args){
                 if (ret > 0) {
                     ALOGI("%s : Touches Remaining : %d", __func__, remaining_touches);
                     if (remaining_touches > 0) {
-                        thisPtr->mClientCallback->onEnrollResult(devId, 0, 0,remaining_touches);
+                        checkCallback(thisPtr->mClientCallback->onEnrollResult(devId, 0, 0, remaining_touches), __func__);
                     }
                 }
                 else if (ret == 0) {
@@ -484,7 +490,7 @@ void * BiometricsFingerprint::worker_thread(void *args){
 
                     if (print_index < 0){
                         ALOGE("%s : Error getting new print index : %d", __func__,print_index);
-                        thisPtr->mClientCallback->onError(devId, FingerprintError::ERROR_UNABLE_TO_PROCESS, 0);
+                        checkCallback(thisPtr->mClientCallback->onError(devId, FingerprintError::ERROR_UNABLE_TO_PROCESS, 0), __func__);
                         break;
                     }
 
@@ -492,13 +498,13 @@ void * BiometricsFingerprint::worker_thread(void *args){
                     ALOGI("%s : User Database Length Is : %lu", __func__,(unsigned long) db_length);
                     fpc_store_user_db(sdev->fpc, db_length, sdev->db_path);
                     ALOGI("%s : Got print id : %lu", __func__,(unsigned long) print_id);
-                    thisPtr->mClientCallback->onEnrollResult(devId, print_id, sdev->gid, 0);
+                    checkCallback(thisPtr->mClientCallback->onEnrollResult(devId, print_id, sdev->gid, 0), __func__);
                     setState(sdev, STATE_IDLE);
                     break;
                 }
                 else {
                     ALOGE("Error in enroll step, aborting enroll: %d\n", ret);
-                    thisPtr->mClientCallback->onError(devId, FingerprintError::ERROR_UNABLE_TO_PROCESS, 0);
+                    checkCallback(thisPtr->mClientCallback->onError(devId, FingerprintError::ERROR_UNABLE_TO_PROCESS, 0), __func__);
                     break;
                 }
             }
@@ -526,7 +532,7 @@ void * BiometricsFingerprint::worker_thread(void *args){
 
         if (fpc_set_power(&sdev->fpc->event, FPC_PWRON) < 0) {
             ALOGE("Error starting device");
-            thisPtr->mClientCallback->onError(devId, FingerprintError::ERROR_UNABLE_TO_PROCESS, 0);
+            checkCallback(thisPtr->mClientCallback->onError(devId, FingerprintError::ERROR_UNABLE_TO_PROCESS, 0), __func__);
             return;
         }
 
@@ -536,14 +542,14 @@ void * BiometricsFingerprint::worker_thread(void *args){
             ALOGV("%s : Got Input with status %d", __func__, status);
 
             if (isCanceled(sdev)) {
-                thisPtr->mClientCallback->onError(devId, FingerprintError::ERROR_CANCELED, 0);
+                checkCallback(thisPtr->mClientCallback->onError(devId, FingerprintError::ERROR_CANCELED, 0), __func__);
                 break;
             }
 
             FingerprintAcquiredInfo hidlStatus = (FingerprintAcquiredInfo)status;
 
             if (hidlStatus <= FingerprintAcquiredInfo::ACQUIRED_TOO_FAST)
-                thisPtr->mClientCallback->onAcquired(devId, hidlStatus, 0);
+                checkCallback(thisPtr->mClientCallback->onAcquired(devId, hidlStatus, 0), __func__);
 
             if (status == FINGERPRINT_ACQUIRED_GOOD) {
 
@@ -587,12 +593,12 @@ void * BiometricsFingerprint::worker_thread(void *args){
                         const uint8_t* hat2 = reinterpret_cast<const uint8_t *>(&hat);
                         const hidl_vec<uint8_t> token(std::vector<uint8_t>(hat2, hat2 + sizeof(hat)));
 
-                        thisPtr->mClientCallback->onAuthenticated(devId, fid, gid, token);
+                        checkCallback(thisPtr->mClientCallback->onAuthenticated(devId, fid, gid, token), __func__);
                         setState(sdev, STATE_IDLE);
                         break;
                     } else {
                         ALOGI("%s : Got print id : %u", __func__, print_id);
-                        thisPtr->mClientCallback->onAuthenticated(devId, fid, gid, hidl_vec<uint8_t>());
+                        checkCallback(thisPtr->mClientCallback->onAuthenticated(devId, fid, gid, hidl_vec<uint8_t>()), __func__);
                     }
                 } else {
                     int grp_err = -1;

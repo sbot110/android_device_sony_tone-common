@@ -185,6 +185,7 @@ VENDOR_SECURITY_PATCH := 2019-05-01
 include device/qcom/sepolicy-legacy-um/SEPolicy.mk
 
 BOARD_SEPOLICY_DIRS += $(VENDOR_PATH)/sepolicy/vendor
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(VENDOR_PATH)/sepolicy/private
 
 # Shim
 TARGET_LD_SHIM_LIBS := \
@@ -212,4 +213,4 @@ WIFI_AVOID_IFACE_RESET_MAC_CHANGE := true
 -include vendor/sony/tone-common/BoardConfigVendor.mk
 
 # LOS22 boot parameters matching verified step139 boot image + safe idle/s2idle suspend
-BOARD_KERNEL_CMDLINE += androidboot.init_fatal_panic=true panic=5 loglevel=4 lpm_levels.sleep_disabled=1 mem_sleep_default=s2idle
+BOARD_KERNEL_CMDLINE += androidboot.init_fatal_panic=true panic=5 loglevel=4 mem_sleep_default=s2idle

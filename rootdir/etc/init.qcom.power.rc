@@ -101,8 +101,11 @@ on enable-low-power
     write /proc/sys/kernel/sched_spill_nr_run 3
     write /proc/sys/kernel/sched_init_task_load 100
 
-    # Keep deep LPM power-collapse disabled until 4.19 SAW/SPM/LPM is qualified
-    write /sys/module/lpm_levels/parameters/sleep_disabled "Y"
+    # Enable idle power-collapse (verified on 4.19 once boot finishes)
+    write /sys/module/lpm_levels/parameters/sleep_disabled "N"
+
+    # Disable multi-page swap readahead for ZRAM
+    write /proc/sys/vm/page-cluster 0
 
     # Set perfd properties
     setprop vendor.post_boot.parsed 1

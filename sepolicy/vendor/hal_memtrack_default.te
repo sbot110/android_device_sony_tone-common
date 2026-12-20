@@ -1,2 +1,2 @@
-dontaudit hal_memtrack_default { hwservicemanager servicemanager }:dir search;
-dontaudit hal_memtrack_default { hwservicemanager servicemanager }:file r_file_perms;
+dontaudit hal_memtrack_default domain:dir search;
+dontaudit hal_memtrack_default domain:file r_file_perms;

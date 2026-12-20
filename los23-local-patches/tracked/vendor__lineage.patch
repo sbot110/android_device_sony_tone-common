@@ -1,3 +1,82 @@
+diff --git a/prebuilt/common/bin/backuptool.functions b/prebuilt/common/bin/backuptool.functions
+index 7a91507..b089cfd 100644
+--- a/prebuilt/common/bin/backuptool.functions
++++ b/prebuilt/common/bin/backuptool.functions
+@@ -13,7 +13,27 @@ copy_file() {
+   fi
+ }
+ 
++check_ram_headroom() {
++  [ -e /tmp/.backuptool_oom_skip ] && return 1
++  local avail_kb=0
++  local k v _
++  while read -r k v _; do
++    if [ "$k" = "MemAvailable:" ]; then
++      avail_kb="$v"
++      break
++    fi
++  done < /proc/meminfo
++  if [ "${avail_kb:-0}" -lt 409600 ]; then
++    echo "backuptool: low RAM (${avail_kb} kB available), skipping addon.d backup to avoid OOM"
++    touch /tmp/.backuptool_oom_skip
++    rm -rf "$C"
++    return 1
++  fi
++  return 0
++}
++
+ backup_file() {
++  check_ram_headroom || return 0
+   if [ -e "$1" -o -L "$1" ]; then
+     local F=`basename "$1"`
+     local D=`dirname "$1"`
+diff --git a/prebuilt/common/bin/backuptool.sh b/prebuilt/common/bin/backuptool.sh
+index c443422..3b8447f 100755
+--- a/prebuilt/common/bin/backuptool.sh
++++ b/prebuilt/common/bin/backuptool.sh
+@@ -74,12 +74,14 @@ if [ -d /tmp/addon.d/ ]; then
+     fi
+ 
+     for stage in $@; do
++      [ -e /tmp/.backuptool_oom_skip ] && break
+       if [ $v -ge 3 ]; then
+         $script $stage
+       else
+         ADDOND_VERSION= $script $stage
+       fi
+     done
++    [ -e /tmp/.backuptool_oom_skip ] && break
+   done
+ fi
+ }
+@@ -174,6 +176,7 @@ umount_extra() {
+ 
+ case "$1" in
+   backup)
++    rm -f /tmp/.backuptool_oom_skip
+     mount_system
+     mount_extra product
+     if check_prereq; then
+@@ -181,11 +184,19 @@ case "$1" in
+       preserve_addon_d
+       run_stages pre-backup backup post-backup
+       umount_extra $all_V3_partitions
++      if [ -e /tmp/.backuptool_oom_skip ]; then
++        rm -rf $C /tmp/addon.d
++      fi
+     fi
+     umount_extra product
+     unmount_system
+   ;;
+   restore)
++    if [ -e /tmp/.backuptool_oom_skip ]; then
++      rm -f /tmp/.backuptool_oom_skip
++      rm -rf $C /tmp/addon.d
++      exit 0
++    fi
+     mount_system
+     mount_extra product
+     if check_prereq; then
 diff --git a/tools/clean_headers.sh b/tools/clean_headers.sh
 index 44053a3..3740b4b 100755
 --- a/tools/clean_headers.sh

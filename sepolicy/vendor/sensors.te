@@ -9,4 +9,5 @@ allow sensors sysfs_msm_subsys:dir { search read };
 allow sensors diag_device:chr_file { read write };
 allow sensors diag_device:chr_file open;
 allow sensors mnt_vendor_file:dir search;
-r_dir_file(sensors, persist_sensors_file);
+allow sensors persist_sensors_file:dir rw_dir_perms;
+allow sensors persist_sensors_file:file create_file_perms;

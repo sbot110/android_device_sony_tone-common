@@ -7,3 +7,4 @@ userdebug_or_eng(`
 binder_call(radio, cnd)
 binder_call(cnd, radio)
 binder_call(radio, hal_imsrtp)
+dontaudit radio vendor_default_prop:file r_file_perms;

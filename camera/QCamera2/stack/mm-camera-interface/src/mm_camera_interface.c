@@ -3397,6 +3397,19 @@ static int mm_camera_util_match_subdev_49(struct media_entity_desc entity,
 static int mm_camera_util_match_subdev(struct media_entity_desc entity,
      uint32_t gid, uint32_t type)
 {
+#ifdef MSM_CAMERA_SUBDEV_BASE
+     if (gid >= (uint32_t)MSM_CAMERA_SUBDEV_BASE &&
+         gid <= (uint32_t)MSM_CAMERA_SUBDEV_LASER_LED) {
+          return (entity.type == type &&
+                  (entity.group_id == gid ||
+                   entity.group_id == (gid - (uint32_t)MSM_CAMERA_SUBDEV_BASE)));
+     }
+     if (gid == (uint32_t)QCAMERA_VNODE_GROUP_ID &&
+         (uint32_t)QCAMERA_VNODE_GROUP_ID == type) {
+          return (entity.type == type &&
+                  (entity.group_id == gid || entity.group_id == 2U));
+     }
+#endif
      return (entity.type == type && entity.group_id == gid);
 }
 #endif

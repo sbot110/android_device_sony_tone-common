@@ -1,0 +1,1 @@
+dontaudit surfaceflinger { firmware_file vendor_firmware_file }:dir search;

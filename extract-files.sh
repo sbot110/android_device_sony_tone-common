@@ -68,6 +68,13 @@ function blob_fixup() {
         sed -i "s/\/system\/product\/bin\//\/system\/system_ext\/bin\//g" "${2}"
         ;;
 
+    # Add DT_NEEDED shim because AT_SECURE strips LD_PRELOAD under SELinux enforcing
+    system_ext/bin/dpmd)
+        for DPD_SHIM in $(grep -L "libdpmd_shim.so" "${2}"); do
+            patchelf --add-needed "libdpmd_shim.so" "$DPD_SHIM"
+        done
+        ;;
+
     # Move telephony packages to /system_ext
     system_ext/etc/permissions/com.qti.dpmframework.xml|system_ext/etc/permissions/dpmapi.xml)
         sed -i "s/\/system\/product\/framework\//\/system\/system_ext\/framework\//g" "${2}"

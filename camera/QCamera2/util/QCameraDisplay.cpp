@@ -60,6 +60,7 @@ using ::android::Looper;
 namespace qcamera {
 
 #ifndef USE_DISPLAY_SERVICE
+#ifndef NO_DISPLAY_SERVICE
 /*===========================================================================
  * FUNCTION   : vsyncEventReceiverCamera
  *
@@ -121,6 +122,7 @@ void* QCameraDisplay::vsyncThreadCamera(void * data)
     }
     return NULL;
 }
+#endif //NO_DISPLAY_SERVICE
 #else //USER_DISPLAY_SERVICE
 //initializing static
 QCameraDisplay*
@@ -227,6 +229,7 @@ QCameraDisplay::QCameraDisplay()
       mNum_vsync_from_vfe_isr_to_presentation_timestamp(0),
       mSet_timestamp_num_ns_prior_to_vsync(0),
       mVfe_and_mdp_freq_wiggle_filter_max_ns(0),
+#if defined(USE_DISPLAY_SERVICE) || !defined(NO_DISPLAY_SERVICE)
       mVfe_and_mdp_freq_wiggle_filter_min_ns(0),
 #ifndef USE_DISPLAY_SERVICE
       mThreadExit(0)
@@ -234,19 +237,25 @@ QCameraDisplay::QCameraDisplay()
       m_bInitDone(false),
       m_bSyncing(false)
 #endif //USE_DISPLAY_SERVICE
+#else
+      mVfe_and_mdp_freq_wiggle_filter_min_ns(0)
+#endif
 {
 #ifdef USE_DISPLAY_SERVICE
     mDisplayService = nullptr;
     mDisplayEventReceiver = nullptr;
     mDeathRecipient = nullptr;
     mDisplayEventCallback = nullptr;
-#else //USE_DISPLAY_SERVICE
+#elif !defined(NO_DISPLAY_SERVICE) //USE_DISPLAY_SERVICE
     int rc = NO_ERROR;
 
     memset(&mVsyncIntervalHistory, 0, sizeof(mVsyncIntervalHistory));
     rc = pthread_create(&mVsyncThreadCameraHandle, NULL, vsyncThreadCamera, (void *)this);
     if (rc == NO_ERROR) {
         pthread_setname_np(mVsyncThreadCameraHandle, "CAM_Vsync");
+#else
+    memset(&mVsyncIntervalHistory, 0, sizeof(mVsyncIntervalHistory));
+    {
 #endif //USE_DISPLAY_SERVICE
         char  value[PROPERTY_VALUE_MAX];
         nsecs_t default_vsync_interval;
@@ -277,9 +286,13 @@ QCameraDisplay::QCameraDisplay()
                 mVfe_and_mdp_freq_wiggle_filter_max_ns,
                 mVfe_and_mdp_freq_wiggle_filter_min_ns);
 #ifndef USE_DISPLAY_SERVICE
+#ifndef NO_DISPLAY_SERVICE
       } else {
           mVsyncThreadCameraHandle = 0;
       }
+#else
+    }
+#endif
 #endif //USE_DISPLAY_SERVICE
 }
 
@@ -304,7 +317,7 @@ QCameraDisplay::~QCameraDisplay()
     mDisplayEventReceiver.clear();
     mDisplayService.clear();
     mRegistrationCB.clear();
-#else
+#elif !defined(NO_DISPLAY_SERVICE)
     mThreadExit = 1;
     if (mVsyncThreadCameraHandle != 0) {
         pthread_join(mVsyncThreadCameraHandle, NULL);

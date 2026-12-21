@@ -1,5 +1,5 @@
 diff --git a/Android.bp b/Android.bp
-index 60b2cc6..521e9d1 100644
+index 490fe0c..4264832 100644
 --- a/Android.bp
 +++ b/Android.bp
 @@ -148,6 +148,7 @@ cc_library_static {
@@ -673,7 +673,7 @@ index 44c7261..ed17ddc 100644
          android::base::SetProperty("ro.adb.secure.recovery", "0");
          android::base::SetProperty("ctl.restart", "adbd");
 diff --git a/recovery_main.cpp b/recovery_main.cpp
-index 3fdef4e..8b5a3e4 100644
+index 3dc4c40..39eb86c 100644
 --- a/recovery_main.cpp
 +++ b/recovery_main.cpp
 @@ -528,6 +528,7 @@ int main(int argc, char** argv) {
@@ -731,7 +731,7 @@ index 1ed0a4e..6ed711f 100644
    Point touch_pos_;
    Point touch_start_;
 diff --git a/recovery_ui/ui.cpp b/recovery_ui/ui.cpp
-index ead4c51..6d67c39 100644
+index 18c4498..6b25a2d 100644
 --- a/recovery_ui/ui.cpp
 +++ b/recovery_ui/ui.cpp
 @@ -90,6 +90,8 @@ RecoveryUI::RecoveryUI()
@@ -743,7 +743,7 @@ index ead4c51..6d67c39 100644
        touch_reported_(false),
        is_bootreason_recovery_ui_(false),
        screensaver_state_(ScreensaverState::DISABLED) {
-@@ -374,18 +376,29 @@ int RecoveryUI::OnInputEvent(int fd, uint32_t epevents) {
+@@ -376,18 +378,29 @@ int RecoveryUI::OnInputEvent(int fd, uint32_t epevents) {
    // Touch input events will only be available if touch_screen_allowed_ is set.
  
    if (ev.type == EV_SYN) {
@@ -783,7 +783,7 @@ index ead4c51..6d67c39 100644
        }
      }
      return 0;
-@@ -424,6 +437,7 @@ int RecoveryUI::OnInputEvent(int fd, uint32_t epevents) {
+@@ -426,6 +439,7 @@ int RecoveryUI::OnInputEvent(int fd, uint32_t epevents) {
        case ABS_MT_POSITION_X:
          touch_finger_down_ = true;
          touch_saw_x_ = true;
@@ -791,7 +791,7 @@ index ead4c51..6d67c39 100644
          touch_pos_.x(ev.value * gr_fb_width_real() / (touch_max_.x() - touch_min_.x()));
          if (touch_reported_ && touch_saw_y_) {
            OnTouchTrack();
-@@ -434,6 +448,7 @@ int RecoveryUI::OnInputEvent(int fd, uint32_t epevents) {
+@@ -436,6 +450,7 @@ int RecoveryUI::OnInputEvent(int fd, uint32_t epevents) {
        case ABS_MT_POSITION_Y:
          touch_finger_down_ = true;
          touch_saw_y_ = true;

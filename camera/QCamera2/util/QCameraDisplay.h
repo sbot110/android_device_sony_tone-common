@@ -53,7 +53,9 @@ using ::android::wp;
 using ::android::sp;
 #else //USE_DISPLAY_SERVICE
 #include <utils/Timers.h>
+#ifndef NO_DISPLAY_SERVICE
 #include <gui/DisplayEventReceiver.h>
+#endif
 #endif //USE_DISPLAY_SERVICE
 
 namespace qcamera {
@@ -131,9 +133,11 @@ private:
     sp<ServiceRegisterNotification> mRegistrationCB;
     static QCameraDisplay *mCameraDisplay;
 #else //USE_DISPLAY_SERVICE
+#ifndef NO_DISPLAY_SERVICE
     pthread_t mVsyncThreadCameraHandle;
     uint32_t  mThreadExit;
     android::DisplayEventReceiver  mDisplayEventReceiver;
+#endif
 #endif //USE_DISPLAY_SERVICE
 
 };

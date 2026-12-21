@@ -1,5 +1,5 @@
 diff --git a/bcmdhd/wifi_hal/common.cpp b/bcmdhd/wifi_hal/common.cpp
-index ea28e11..c300e35 100644
+index 9b909a5..ec7f14c 100644
 --- a/bcmdhd/wifi_hal/common.cpp
 +++ b/bcmdhd/wifi_hal/common.cpp
 @@ -196,9 +196,13 @@ void wifi_unregister_vendor_handler(wifi_handle handle, uint32_t id, int subcmd)
@@ -113,7 +113,7 @@ index e7fb675..3738ded 100644
      }
  
 diff --git a/bcmdhd/wifi_hal/wifi_hal.cpp b/bcmdhd/wifi_hal/wifi_hal.cpp
-index 404a104..3bfdad6 100644
+index 28b0a22..ec2c101 100644
 --- a/bcmdhd/wifi_hal/wifi_hal.cpp
 +++ b/bcmdhd/wifi_hal/wifi_hal.cpp
 @@ -732,8 +732,6 @@ void wifi_cleanup(wifi_handle handle, wifi_cleaned_up_handler cleaned_up_handler

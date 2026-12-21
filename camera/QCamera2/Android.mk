@@ -78,12 +78,9 @@ ifeq ($(TARGET_USES_MEDIA_EXTENSIONS), true)
 LOCAL_CFLAGS += -DUSE_MEDIA_EXTENSIONS
 endif
 
-#USE_DISPLAY_SERVICE from Android O onwards
-#to receive vsync event from display
-ifeq ($(call is-platform-sdk-version-at-least,26),true)
-USE_DISPLAY_SERVICE := true
-LOCAL_CFLAGS += -DUSE_DISPLAY_SERVICE
-endif
+#USE_DISPLAY_SERVICE removed in Android 17 (android.frameworks.displayservice@1.0 dropped)
+USE_DISPLAY_SERVICE := false
+LOCAL_CFLAGS += -DNO_DISPLAY_SERVICE
 
 #HAL 1.0 Flags
 LOCAL_CFLAGS += -DDEFAULT_DENOISE_MODE_ON -DHAL3 -DQCAMERA_REDEFINE_LOG
@@ -147,8 +144,6 @@ LOCAL_SHARED_LIBRARIES += libion
 endif
 ifeq ($(USE_DISPLAY_SERVICE),true)
 LOCAL_SHARED_LIBRARIES += android.frameworks.displayservice@1.0 libhidlbase
-else
-LOCAL_SHARED_LIBRARIES += libgui
 endif
 ifeq ($(TARGET_TS_MAKEUP),true)
 LOCAL_SHARED_LIBRARIES += libts_face_beautify_hal libts_detected_face_hal

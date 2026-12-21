@@ -160,6 +160,7 @@ TARGET_PRODUCT_PROP += $(VENDOR_PATH)/product.prop
 
 # QCOM
 BOARD_USES_QCOM_HARDWARE := true
+TARGET_COMPILE_WITH_MSM_KERNEL := true
 
 # Recovery
 TARGET_RECOVERY_FSTAB := $(VENDOR_PATH)/rootdir/etc/fstab.qcom

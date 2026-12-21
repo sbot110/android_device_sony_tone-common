@@ -13,37 +13,43 @@ index 2213f44..850c4ca 100644
      }
  
 diff --git a/app/src/main/java/org/lineageos/updater/UpdatesScaffoldActivity.kt b/app/src/main/java/org/lineageos/updater/UpdatesScaffoldActivity.kt
-index bb6bc87..9f7c2ba 100644
+index 368adc6..2673d9c 100644
 --- a/app/src/main/java/org/lineageos/updater/UpdatesScaffoldActivity.kt
 +++ b/app/src/main/java/org/lineageos/updater/UpdatesScaffoldActivity.kt
-@@ -307,17 +307,21 @@ private fun UpdatesActionPane(
-             )
-         }
-     }
+@@ -298,6 +298,9 @@ private fun UpdatesActionPane(
+     onPreferencesClick: () -> Unit,
+     modifier: Modifier = Modifier,
+ ) {
++    val context = androidx.compose.ui.platform.LocalContext.current
 +    val allowOnlineUpdates =
 +        remember(context) { context.resources.getBoolean(R.bool.config_allow_online_updates) }
-     val updatesCheckUiState = rememberUpdatesCheckUiState(model.state)
+     val actionState = rememberUpdatesActionState(
+         model = model,
+         updates = updates,
+@@ -308,14 +311,17 @@ private fun UpdatesActionPane(
+     )
  
      Column(modifier = modifier) {
 -        UpdatesCheck(
 -            model = model,
--            uiState = updatesCheckUiState,
+-            uiState = actionState.checkUiState,
 -            onCheckClick = onRefreshClick,
 -        )
 +        if (allowOnlineUpdates) {
 +            UpdatesCheck(
 +                model = model,
-+                uiState = updatesCheckUiState,
++                uiState = actionState.checkUiState,
 +                onCheckClick = onRefreshClick,
 +            )
 +        }
          UpdateList(
-             items = updateItems,
--            isUpdatesCheckStatusVisible = updatesCheckUiState.isStatusVisible,
-+            isUpdatesCheckStatusVisible = allowOnlineUpdates && updatesCheckUiState.isStatusVisible,
-             onAction = { action, downloadId ->
-                 val controller = updaterController ?: return@UpdateList
-                 val update = controller.getUpdate(downloadId) ?: return@UpdateList
+             items = actionState.items,
+-            isUpdatesCheckStatusVisible = actionState.checkUiState.isStatusVisible,
++            isUpdatesCheckStatusVisible =
++                allowOnlineUpdates && actionState.checkUiState.isStatusVisible,
+             onAction = actionState.onAction,
+         )
+         UpdatesFooter(
 diff --git a/app/src/main/java/org/lineageos/updater/UpdatesViewModel.kt b/app/src/main/java/org/lineageos/updater/UpdatesViewModel.kt
 index 0ef2321..843d20e 100644
 --- a/app/src/main/java/org/lineageos/updater/UpdatesViewModel.kt
@@ -89,10 +95,10 @@ index 0ef2321..843d20e 100644
          viewModelScope.launch {
              _uiState.update {
 diff --git a/app/src/main/java/org/lineageos/updater/preferences/PreferencesScreen.kt b/app/src/main/java/org/lineageos/updater/preferences/PreferencesScreen.kt
-index 4f3a2a4..f06164d 100644
+index b569de1..6b7f369 100644
 --- a/app/src/main/java/org/lineageos/updater/preferences/PreferencesScreen.kt
 +++ b/app/src/main/java/org/lineageos/updater/preferences/PreferencesScreen.kt
-@@ -37,10 +37,18 @@ fun PreferencesScreen() {
+@@ -46,6 +46,8 @@ fun PreferencesScreen() {
      val application = remember(context) { context.applicationContext as UpdaterApplication }
      val repository = application.userPreferencesRepository
      val batteryMonitor = application.batteryMonitor
@@ -100,6 +106,23 @@ index 4f3a2a4..f06164d 100644
 +        remember { context.resources.getBoolean(R.bool.config_allow_online_updates) }
      val isABDevice = remember { DeviceInfoUtils.isABDevice }
      val showRecoveryUpdate = remember { installRecoveryScriptExists() }
+     if (isTelevision()) {
+@@ -64,13 +66,25 @@ fun PreferencesScreen() {
+                     .fillMaxSize()
+                     .verticalScroll(rememberScrollState()),
+             ) {
+-                PreferencesContent(repository, batteryMonitor, isABDevice, showRecoveryUpdate)
++                PreferencesContent(
++                    repository,
++                    batteryMonitor,
++                    allowOnlineUpdates,
++                    isABDevice,
++                    showRecoveryUpdate,
++                )
+             }
+         }
+         return
+     }
      RegularScaffold(title = stringResource(R.string.display_name)) {
 -        PreferencesContent(repository, batteryMonitor, isABDevice, showRecoveryUpdate)
 +        PreferencesContent(
@@ -112,7 +135,7 @@ index 4f3a2a4..f06164d 100644
      }
  }
  
-@@ -48,6 +56,7 @@ fun PreferencesScreen() {
+@@ -78,6 +92,7 @@ fun PreferencesScreen() {
  private fun PreferencesContent(
      repository: UserPreferencesRepository,
      batteryMonitor: BatteryMonitor,
@@ -120,7 +143,7 @@ index 4f3a2a4..f06164d 100644
      isABDevice: Boolean,
      showRecoveryUpdate: Boolean,
  ) {
-@@ -78,39 +87,41 @@ private fun PreferencesContent(
+@@ -108,39 +123,41 @@ private fun PreferencesContent(
          }
      }
  
@@ -194,7 +217,7 @@ index 4f3a2a4..f06164d 100644
      }
  
      Category(title = stringResource(R.string.pref_category_download_install)) {
-@@ -134,14 +145,16 @@ private fun PreferencesContent(
+@@ -164,14 +181,16 @@ private fun PreferencesContent(
              })
          }
  

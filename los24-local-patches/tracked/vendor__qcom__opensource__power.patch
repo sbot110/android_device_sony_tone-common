@@ -1,0 +1,67 @@
+diff --git a/Android.bp b/Android.bp
+index 6579bd3..d815aef 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -33,6 +33,9 @@ cc_binary {
+     }) + select(soong_config_variable("qtipower", "tap_to_wake_node"), {
+         any @ node: ["-DTAP_TO_WAKE_NODE=\"" + node + "\""],
+         default: [],
++    }) + select(soong_config_variable("qtidisplay", "headers_namespace"), {
++        "vendor/qcom/opensource/commonsys-intf/display": [],
++        default: ["-DNO_AIDL_DISPLAY_CONFIG"],
+     }),
+ 
+     srcs: [
+@@ -75,7 +78,7 @@ cc_binary {
+         any @ flag_val: ["//" + flag_val + ":libdisplayconfig.qti"],
+         default: [],
+     }) + select(soong_config_variable("qtidisplay", "headers_namespace"), {
+-        any @ flag_val: ["//" + flag_val + ":vendor.qti.hardware.display.config-V12-ndk"],
++        "vendor/qcom/opensource/commonsys-intf/display": ["//vendor/qcom/opensource/commonsys-intf/display:vendor.qti.hardware.display.config-V12-ndk"],
+         default: [],
+     }),
+ 
+diff --git a/PowerHintSession.cpp b/PowerHintSession.cpp
+index 0b04fee..0e9519d 100644
+--- a/PowerHintSession.cpp
++++ b/PowerHintSession.cpp
+@@ -6,7 +6,9 @@
+ #define LOG_TAG "QTI PowerHAL"
+ 
+ #include "PowerHintSession.h"
++#ifndef NO_AIDL_DISPLAY_CONFIG
+ #include <aidl/vendor/qti/hardware/display/config/IDisplayConfig.h>
++#endif
+ #include <android-base/logging.h>
+ #include <android/binder_manager.h>
+ #include <dlfcn.h>
+@@ -17,8 +19,10 @@
+ #include "performance.h"
+ #include "utils.h"
+ 
++#ifndef NO_AIDL_DISPLAY_CONFIG
+ using aidl::vendor::qti::hardware::display::config::DisplayType;
+ using aidl::vendor::qti::hardware::display::config::IDisplayConfig;
++#endif
+ 
+ #define VENDOR_FEEDBACK_WORKLOAD_TYPE 0x00001601
+ #define VENDOR_FEEDBACK_TOPAPP_NAME 0x00001611
+@@ -208,6 +212,10 @@ bool initTopAppInfo(std::string& topAppName) {
+ }
+ 
+ void initSupportedFps(std::vector<int32_t>& supportedFps) {
++#ifdef NO_AIDL_DISPLAY_CONFIG
++    (void)supportedFps;
++    return;
++#else
+     ndk::SpAIBinder binder(AServiceManager_checkService(
+             "vendor.qti.hardware.display.config.IDisplayConfig/default"));
+     if (binder.get() == nullptr) {
+@@ -228,6 +236,7 @@ void initSupportedFps(std::vector<int32_t>& supportedFps) {
+     std::sort(supportedFps.begin(), supportedFps.end());
+     LOG(INFO) << "Supported display refresh rates: "
+               << printValues(supportedFps, static_cast<int>(supportedFps.size()));
++#endif
+ }
+ 
+ PowerHintSessionImpl::PowerHintSessionImpl(int32_t tgid, int32_t uid,

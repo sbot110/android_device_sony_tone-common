@@ -31,7 +31,7 @@ index 7a91507..b089cfd 100644
      local F=`basename "$1"`
      local D=`dirname "$1"`
 diff --git a/prebuilt/common/bin/backuptool.sh b/prebuilt/common/bin/backuptool.sh
-index c443422..3b8447f 100755
+index 1d6e5ed..4bcef3e 100755
 --- a/prebuilt/common/bin/backuptool.sh
 +++ b/prebuilt/common/bin/backuptool.sh
 @@ -74,12 +74,14 @@ if [ -d /tmp/addon.d/ ]; then
@@ -78,13 +78,13 @@ index c443422..3b8447f 100755
      mount_extra product
      if check_prereq; then
 diff --git a/tools/clean_headers.sh b/tools/clean_headers.sh
-index 44053a3..3740b4b 100755
+index 3a12160..feee1c7 100755
 --- a/tools/clean_headers.sh
 +++ b/tools/clean_headers.sh
-@@ -6,3 +6,16 @@ export ANDROID_BUILD_TOP="$PWD"
- ./bionic/libc/kernel/tools/clean_header.py -u \
+@@ -7,3 +7,16 @@ export ANDROID_BUILD_TOP="$PWD"
      "$1/usr/include/asm/signal.h" \
-     "$1/usr/include/asm-generic/signal.h"
+     "$1/usr/include/asm-generic/signal.h" \
+     "$1/usr/include/linux/eventpoll.h"
 +
 +# Linux 4.19 UAPI defines struct sched_param in linux/sched/types.h,
 +# which collides with bionic/libc/include/sched.h.

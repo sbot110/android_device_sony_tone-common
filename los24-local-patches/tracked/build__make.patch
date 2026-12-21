@@ -1,0 +1,98 @@
+diff --git a/core/Makefile b/core/Makefile
+index 65c45cb..853470b 100644
+--- a/core/Makefile
++++ b/core/Makefile
+@@ -2188,6 +2188,7 @@ $(if $(BOARD_$(_var)IMAGE_EROFS_COMPRESS_HINTS),$(hide) echo "$(1)_erofs_compres
+ $(if $(BOARD_$(_var)IMAGE_EROFS_PCLUSTER_SIZE),$(hide) echo "$(1)_erofs_pcluster_size=$(BOARD_$(_var)IMAGE_EROFS_PCLUSTER_SIZE)" >> $(2))
+ $(if $(BOARD_$(_var)IMAGE_EROFS_ENABLE_DEDUPE),$(hide) echo "$(1)_erofs_enable_dedupe=$(BOARD_$(_var)IMAGE_EROFS_ENABLE_DEDUPE)" >> $(2))
+ $(if $(BOARD_$(_var)IMAGE_EROFS_BLOCKSIZE),$(hide) echo "$(1)_erofs_blocksize=$(BOARD_$(_var)IMAGE_EROFS_BLOCKSIZE)" >> $(2))
++$(if $(BOARD_$(_var)IMAGE_SQUASHFS_COMPRESSOR),$(hide) echo "$(1)_squashfs_compressor=$(BOARD_$(_var)IMAGE_SQUASHFS_COMPRESSOR)" >> $(2))
+ $(if $(BOARD_$(_var)IMAGE_EXTFS_INODE_COUNT),$(hide) echo "$(1)_extfs_inode_count=$(BOARD_$(_var)IMAGE_EXTFS_INODE_COUNT)" >> $(2))
+ $(if $(BOARD_$(_var)IMAGE_EXTFS_RSV_PCT),$(hide) echo "$(1)_extfs_rsv_pct=$(BOARD_$(_var)IMAGE_EXTFS_RSV_PCT)" >> $(2))
+ $(if $(BOARD_$(_var)IMAGE_F2FS_SLOAD_COMPRESS_FLAGS),$(hide) echo "$(1)_f2fs_sldc_flags=$(BOARD_$(_var)IMAGE_F2FS_SLOAD_COMPRESS_FLAGS)" >> $(2))
+@@ -2269,6 +2270,7 @@ $(if $(filter true,$(TARGET_USERIMAGES_USE_EXT2)),$(hide) echo "fs_type=ext2" >>
+ 
+ $(if $(filter true,$(TARGET_USERIMAGES_SPARSE_EXT_DISABLED)),,$(hide) echo "extfs_sparse_flag=-s" >> $(1))
+ $(if $(filter true,$(TARGET_USERIMAGES_SPARSE_EROFS_DISABLED)),,$(hide) echo "erofs_sparse_flag=-s" >> $(1))
++$(if $(filter true,$(TARGET_USERIMAGES_SPARSE_SQUASHFS_DISABLED)),,$(hide) echo "squashfs_sparse_flag=-s" >> $(1))
+ $(if $(filter true,$(TARGET_USERIMAGES_SPARSE_F2FS_DISABLED)),,$(hide) echo "f2fs_sparse_flag=-S" >> $(1))
+ $(if $(BOARD_EROFS_COMPRESSOR),$(hide) echo "erofs_default_compressor=$(BOARD_EROFS_COMPRESSOR)" >> $(1))
+ $(if $(BOARD_EROFS_COMPRESS_HINTS),$(hide) echo "erofs_default_compress_hints=$(BOARD_EROFS_COMPRESS_HINTS)" >> $(1))
+diff --git a/core/config.mk b/core/config.mk
+index b7f07af..adb2ddb 100644
+--- a/core/config.mk
++++ b/core/config.mk
+@@ -737,6 +737,7 @@ MKEXTUSERIMG := $(HOST_OUT_EXECUTABLES)/mkuserimg_mke2fs
+ MKE2FS_CONF := system/extras/ext4_utils/mke2fs.conf
+ MKEROFS := $(HOST_OUT_EXECUTABLES)/mkfs.erofs
+ MKF2FSUSERIMG := $(HOST_OUT_EXECUTABLES)/mkf2fsuserimg
++MKSQUASHFSUSERIMG := $(HOST_OUT_EXECUTABLES)/mksquashfs
+ SIMG2IMG := $(HOST_OUT_EXECUTABLES)/simg2img$(HOST_EXECUTABLE_SUFFIX)
+ E2FSCK := $(HOST_OUT_EXECUTABLES)/e2fsck$(HOST_EXECUTABLE_SUFFIX)
+ TUNE2FS := $(HOST_OUT_EXECUTABLES)/tune2fs$(HOST_EXECUTABLE_SUFFIX)
+@@ -878,6 +879,8 @@ ifdef PRODUCT_MAINLINE_BLUETOOTH_SEPOLICY_DEV_CERTIFICATES
+ else ifneq (,$(filter com.google.android.bt com.google.android.bt_compressed com.google.android.go.bt,$(PRODUCT_PACKAGES)))
+   # Priority 2: Use Mainline Sepolicy cert if the Bluetooth module is detected
+   MAINLINE_BLUETOOTH_SEPOLICY_DEV_CERTIFICATES := $(MAINLINE_SEPOLICY_DEV_CERTIFICATES)
++else ifneq ($(wildcard $(MAINLINE_SEPOLICY_DEV_CERTIFICATES)bluetooth.x509.pem),)
++  MAINLINE_BLUETOOTH_SEPOLICY_DEV_CERTIFICATES := $(MAINLINE_SEPOLICY_DEV_CERTIFICATES)
+ else ifeq (,$(filter com.google.android.art com.google.android.art_compressed com.google.android.go.art,$(PRODUCT_PACKAGES)))
+   # Priority 3: AOSP / No-Mainline Detection
+   # If NO ART module package is found, we assume this is a legacy/AOSP build without mainline support.
+diff --git a/tools/releasetools/build_image.py b/tools/releasetools/build_image.py
+index 4d59cee..fd009c3 100755
+--- a/tools/releasetools/build_image.py
++++ b/tools/releasetools/build_image.py
+@@ -423,6 +423,27 @@ def BuildImageMkfs(in_dir, prop_dict, out_file, target_out, fs_config, otatools_
+     build_command.extend(["-b", f2fs_blocksize])
+     if prop_dict.get("f2fs_packed_ssa") == "1":
+       build_command.append("--packed_ssa")
++  elif fs_type.startswith("squashfs"):
++    build_command = ["mksquashfs", in_dir + "/", out_file, "-no-progress"]
++    compressor = prop_dict.get("squashfs_compressor", "lz4")
++    build_command.extend(["-comp", compressor])
++    if compressor == "lz4":
++      build_command.append("-Xhc")
++    build_command.extend(["-no-exports", "-noappend", "-no-recovery",
++                          "-no-fragments", "-no-duplicates",
++                          "-android-fs-config"])
++    if prop_dict.get("mount_point"):
++      build_command.extend(["-mount-point", prop_dict["mount_point"]])
++    if target_out:
++      build_command.extend(["-product-out", target_out])
++    if fs_config:
++      build_command.extend(["-fs-config-file", fs_config])
++    if "selinux_fc" in prop_dict:
++      build_command.extend(["-context-file", prop_dict["selinux_fc"]])
++    if "block_list" in prop_dict:
++      build_command.extend(["-block-map", prop_dict["block_list"]])
++    if "squashfs_sparse_flag" in prop_dict and not disable_sparse:
++      manual_sparse = True
+   else:
+     raise BuildImageError(
+         "Error: unknown filesystem type: {}".format(fs_type))
+@@ -530,7 +551,7 @@ def BuildImage(in_dir, prop_dict, out_file, target_out=None, otatools_dir=None):
+   fs_type = prop_dict.get("fs_type", "")
+ 
+   fs_spans_partition = True
+-  if fs_type.startswith("erofs"):
++  if fs_type.startswith("erofs") or fs_type.startswith("squashfs"):
+     fs_spans_partition = False
+   elif fs_type.startswith("f2fs") and prop_dict.get("f2fs_compress") == "true":
+     fs_spans_partition = False
+@@ -719,6 +740,7 @@ def ImagePropFromGlobalDict(glob_dict, mount_point):
+       "erofs_share_dup_blocks",
+       "erofs_sparse_flag",
+       "erofs_use_legacy_compression",
++      "squashfs_sparse_flag",
+       "system_f2fs_compress",
+       "system_f2fs_sldc_flags",
+       "f2fs_sparse_flag",
+@@ -772,6 +794,7 @@ def ImagePropFromGlobalDict(glob_dict, mount_point):
+       (True, "{}_erofs_blocksize", "erofs_blocksize"),
+       (True, "{}_erofs_share_dup_blocks", "erofs_share_dup_blocks"),
+       (True, "{}_erofs_enable_dedupe", "erofs_enable_dedupe"),
++      (True, "{}_squashfs_compressor", "squashfs_compressor"),
+       (True, "{}_extfs_inode_count", "extfs_inode_count"),
+       (True, "{}_f2fs_compress", "f2fs_compress"),
+       (True, "{}_f2fs_sldc_flags", "f2fs_sldc_flags"),

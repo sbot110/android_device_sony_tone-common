@@ -31,6 +31,8 @@ import /vendor/etc/init/hw/init.qcom.power.rc
 import /vendor/etc/init/hw/init.target.rc
 
 on early-init
+    mount tmpfs tmpfs /metadata nodev noexec nosuid mode=0755,uid=0,gid=1000
+    restorecon /metadata
     mount debugfs debugfs /sys/kernel/debug
     chmod 0755 /sys/kernel/debug
     chown root system /dev/kmsg
@@ -62,8 +64,6 @@ on init
     write /sys/kernel/rcu_expedited 1
 
 on fs
-    # Tone lacks a metadata partition; mount tmpfs so aconfigd, apexd, and vold work.
-    mount tmpfs tmpfs /metadata nodev noexec nosuid mode=0755,uid=0,gid=1000
     mount_all /vendor/etc/fstab.qcom
     swapon_all /vendor/etc/fstab.qcom
 

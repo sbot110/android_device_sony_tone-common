@@ -1,0 +1,4 @@
+# First-stage mount fstab for boot ramdisk (Android 17+ removed DT android,fstab support).
+#<src>                                                   <mnt_point>  <type>    <mnt_flags and options>  <fs_mgr_flags>
+/dev/block/platform/soc/7464900.sdhci/by-name/system     /system      ext4      ro,barrier=1             wait,first_stage_mount
+/dev/block/platform/soc/7464900.sdhci/by-name/oem        /vendor      squashfs  ro,barrier=1             wait,first_stage_mount

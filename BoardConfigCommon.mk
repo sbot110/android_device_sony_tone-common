@@ -107,6 +107,8 @@ TARGET_USES_HWC2 := true
 TARGET_USES_ION := true
 TARGET_USES_OVERLAY := true
 USE_OPENGL_RENDERER := true
+$(call soong_config_set_bool,libion,legacy_impl,true)
+$(call soong_config_set_bool,libui,legacy_gralloc,true)
 
 MAX_EGL_CACHE_KEY_SIZE := 12*1024
 MAX_EGL_CACHE_SIZE := 2048*1024

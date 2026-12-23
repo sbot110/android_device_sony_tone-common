@@ -40,3 +40,31 @@ index 9b57548..4bcee2e 100644
      }
  
      unique_fd cg_fd(open(cg2_path, O_DIRECTORY | O_RDONLY | O_CLOEXEC));
+diff --git a/bpf/progs/netd.c b/bpf/progs/netd.c
+index e4cd7c9..b573091 100644
+--- a/bpf/progs/netd.c
++++ b/bpf/progs/netd.c
+@@ -1020,9 +1020,9 @@ DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 5_4, INF, T, 25Q4)
+ }
+ 
+ // Android T/U/V 4.19
+-DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 4_19, 5_4, T, 25Q2)
++DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 4_19, 5_4, T, MAXAPI)
+ (struct __sk_buff* skb) {
+-return bpf_traffic_account(skb, INGRESS, KVER_4_19, API(T));
++    return bpf_traffic_account(skb, INGRESS, KVER_4_19, API(T));
+ }
+ 
+ // Android T 4.9 & T/U 4.14
+@@ -1076,9 +1076,9 @@ DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 5_4, INF, T, 25Q4)
+ }
+ 
+ // Android T/U/V 4.19
+-DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 4_19, 5_4, T, 25Q2)
++DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 4_19, 5_4, T, MAXAPI)
+ (struct __sk_buff* skb) {
+-return bpf_traffic_account(skb, EGRESS, KVER_4_19, API(T));
++    return bpf_traffic_account(skb, EGRESS, KVER_4_19, API(T));
+ }
+ 
+ // Android T 4.9 & T/U 4.14

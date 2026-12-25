@@ -37,3 +37,11 @@ vendor.service.qti.ims.enabled=1
 
 # System
 persist.sys.binary_xml=false
+
+# Moved from vendor.prop (system/default/bluetooth/nfc domains)
+ro.qcom.adreno.qgl.ShaderStorageImageExtendedFormats=0
+bluetooth.hfp.client=1
+persist.bluetooth.avrcpversion=avrcp16
+persist.demo.hdmirotationlock=false
+ro.nfc.port=I2C
+persist.nfc.smartcard.config=SIM1,SIM2,eSE1

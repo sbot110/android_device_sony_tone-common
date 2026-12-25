@@ -5,14 +5,15 @@ genfscon sysfs /kernel/boot_slpi/boot    u:object_r:sysfs_msm_subsys:s0
 genfscon debugfs /rmt_storage            u:object_r:debugfs_rmt:s0
 genfscon debugfs /wlan0                  u:object_r:debugfs_wlan:s0
 
-genfscon sysfs /devices/platform/soc/400f000.qcom,spmi/spmi-0/spmi0-03/400f000.qcom,spmi:qcom,pmi8994@3:qcom,leds@d000/leds u:object_r:sysfs_leds:s0
-genfscon sysfs /devices/platform/soc/400f000.qcom,spmi/spmi-0/spmi0-03/400f000.qcom,spmi:qcom,pmi8994@3:qcom,leds@d300/leds u:object_r:sysfs_leds:s0
-genfscon sysfs /devices/platform/soc/400f000.qcom,spmi/spmi-0/spmi0-03/400f000.qcom,spmi:qcom,pmi8994@3:qcom,leds@d800/leds u:object_r:sysfs_leds:s0
+genfscon sysfs /devices/platform/soc/400f000.qcom,spmi/spmi-0/spmi0-03/400f000.qcom,spmi:pmic@3:qcom,leds@d000/leds u:object_r:sysfs_leds:s0
+genfscon sysfs /devices/platform/soc/400f000.qcom,spmi/spmi-0/spmi0-03/400f000.qcom,spmi:pmic@3:qcom,leds@d300/leds u:object_r:sysfs_leds:s0
+genfscon sysfs /devices/platform/soc/400f000.qcom,spmi/spmi-0/spmi0-03/400f000.qcom,spmi:pmic@3:qcom,leds@d800/leds u:object_r:sysfs_leds:s0
 genfscon sysfs /devices/platform/soc/400f000.qcom,spmi/spmi-0/spmi0-02/400f000.qcom,spmi:pmic@2:qcom,qpnp-smbcharger/extcon u:object_r:sysfs_extcon:s0
 genfscon sysfs /devices/platform/soc/400f000.qcom,spmi/spmi-0/spmi0-02/400f000.qcom,spmi:pmic@2:qcom,qpnp-smbcharger/wakeup u:object_r:sysfs_wakeup:s0
 
 genfscon sysfs /devices/platform/soc/9300000.qcom,lpass       u:object_r:sysfs_msm_subsys:s0
 genfscon sysfs /devices/platform/soc/ce0000.qcom,venus/subsys4 u:object_r:sysfs_msm_subsys:s0
+genfscon sysfs /devices/platform/soc/ce0000.qcom,venus/subsys4/name u:object_r:sysfs_ssr:s0
 genfscon sysfs /devices/platform/soc/c00000.video-codec/video4linux u:object_r:sysfs_graphics:s0
 genfscon sysfs /devices/platform/ldo_vibrator/leds/vibrator   u:object_r:sysfs_vibrator:s0
 genfscon sysfs /devices/virtual/input/clearpad/wakeup_gesture u:object_r:sysfs_touch:s0
@@ -24,6 +25,7 @@ genfscon sysfs /devices/virtual/input/input4/wakeup_gesture u:object_r:sysfs_tou
 genfscon sysfs /devices/virtual/input/input5/wakeup_gesture u:object_r:sysfs_touch:s0
 genfscon sysfs /devices/virtual/input/input6/wakeup_gesture u:object_r:sysfs_touch:s0
 genfscon sysfs /devices/platform/soc/7464900.sdhci/mmc_host/mmc0/mmc0:0001/block/mmcblk0/stat u:object_r:sysfs_devices_block:s0
+genfscon sysfs /devices/platform/soc/7464900.sdhci/mmc_host/mmc0/mmc0:0001/block/mmcblk0/queue u:object_r:sysfs_devices_block:s0
 
 # Wakeup sources exposed under /sys/devices for system_suspend
 genfscon sysfs /devices/wakeup0 u:object_r:sysfs_wakeup:s0

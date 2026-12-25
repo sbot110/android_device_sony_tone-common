@@ -1,1 +1,2 @@
 allow adsprpcd_file self:filesystem associate;
+dontaudit adsprpcd default_prop:file r_file_perms;

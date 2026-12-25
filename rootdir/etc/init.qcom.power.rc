@@ -52,7 +52,7 @@ on boot
 
 on charger
     wait /dev/block/platform/soc/${ro.boot.bootdevice}
-    write /sys/module/lpm_levels/parameters/sleep_disabled "Y"
+    write /sys/module/lpm_levels/parameters/sleep_disabled "N"
 
     write /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor "userspace"
     write /sys/devices/system/cpu/cpu0/cpufreq/scaling_setspeed 300000
@@ -128,18 +128,9 @@ on property:sys.boot_completed=1
 on property:init.svc.recovery=running
     trigger enable-low-power
 
-service charger /charger
-    class charger
-    group log
-    seclabel u:r:healthd:s0
-
 service energy-awareness /vendor/bin/energy-awareness
     class main
     user root
     group system
     oneshot
 
-service vendor.hvdcp_opti /vendor/bin/hvdcp_opti
-    class main
-    user root
-    group system wakelock

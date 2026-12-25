@@ -222,6 +222,10 @@
 /sys/devices/soc.0/78b5000.i2c/i2c-1/1-*            flush          0660    input    system
 /sys/devices/soc.0/78b5000.i2c/i2c-1/1-*            calibrate      0660    input    system
 /sys/devices/virtual/optical_sensors/proximity      ps_adc         0660    input    system
+
+# Allow hvdcp_opti (runs as system after dropping root) to control QC3 pulsing and AICL rerun
+/sys/class/power_supply/battery                   dp_dm          0664    system   system
+/sys/class/power_supply/battery                   rerun_aicl     0664    system   system
 /sys/devices/virtual/optical_sensors/proximity      ps_poll_delay  0660    input    system
 /sys/devices/virtual/optical_sensors/lightsensor    ls_auto        0660    input    system
 /sys/devices/virtual/optical_sensors/lightsensor    ls_poll_delay  0660    input    system

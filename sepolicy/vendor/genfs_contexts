@@ -58,7 +58,9 @@ genfscon sysfs /devices/platform/soc/soc:qcom,kgsl-hyp/wakeup u:object_r:sysfs_w
 genfscon sysfs /devices/platform/soc/75ba000.i2c/i2c-1/1-002c/clearpad/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/91c0000.slim/tasha-slim-pgd/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/a0c000.qcom,cci/a0c000.qcom,cci:qcom,camera@0/video4linux/video3/wakeup88 u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/a0c000.qcom,cci/a0c000.qcom,cci:qcom,camera@0/video4linux/video3/wakeup89 u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/a0c000.qcom,cci/a0c000.qcom,cci:qcom,camera@2/video4linux/video4/wakeup89 u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/a0c000.qcom,cci/a0c000.qcom,cci:qcom,camera@2/video4linux/video4/wakeup90 u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/soc:fpc1145/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/virtual/misc/msm_aac/wakeup31 u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/virtual/misc/msm_alac/wakeup32 u:object_r:sysfs_wakeup:s0
